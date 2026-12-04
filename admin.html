@@ -87,6 +87,19 @@
   .empty{text-align:center;color:var(--text2);padding:60px 20px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius)}
   .loading{text-align:center;color:var(--text2);padding:80px 20px}
   .print-head{display:none}
+  .cmp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .cmp-ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .cmp-ctrl select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  .seg{display:inline-flex;background:#eef0f4;border-radius:10px;padding:3px;gap:2px}
+  .seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font-weight:600;color:var(--text2);white-space:nowrap}
+  .seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+  .cmp-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .cmp-grid .chart{height:280px}
+  .chg{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .chg.flat{color:var(--text2)}
+  td.muted{color:var(--text2)}
+  .cmp-note{font-size:.82rem;color:var(--text2);margin-top:8px}
+  @media (max-width:860px){ .cmp-grid{grid-template-columns:1fr} }
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#191919;color:#fff;padding:10px 18px;border-radius:10px;font-size:.9rem;z-index:20}
 
   @media (max-width:560px){ .grid2{grid-template-columns:1fr} .kpi .v{font-size:1.6rem} }
@@ -158,7 +171,7 @@
   var C = function (n) { return css.getPropertyValue(n).trim(); };
   var SERIES = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'].map(C);
 
-  var state = { pw: '', payload: null, tab: 'overview', from: '', to: '', months: [] };
+  var state = { pw: '', payload: null, tab: 'overview', from: '', to: '', months: [], cmpMode: 'mom', cmpMonth: '' };
   var charts = [];
   var $ = function (id) { return document.getElementById(id); };
 
@@ -191,13 +204,19 @@
     });
   }
 
+  function allRows(surveyId) { return state.payload.data[surveyId] || []; }
+  function prevMonth(m) { var p = m.split('-'), y = +p[0], mo = +p[1] - 1; if (mo < 1) { mo = 12; y--; } return y + '-' + (mo < 10 ? '0' : '') + mo; }
+  function shiftYear(m, d) { var p = m.split('-'); return (+p[0] + d) + '-' + p[1]; }
+  function yearOf(m) { return +m.split('-')[0]; }
+
   function rowsInRange(surveyId) {
     return (state.payload.data[surveyId] || []).filter(function (r) { return r.m >= state.from && r.m <= state.to; });
   }
 
   /* ================= Stats ================= */
-  function computeStats(s, rows) {
-    var months = monthsBetween(state.from, state.to);
+  /** สรุปผลของชุด s จาก rows เฉพาะเดือนใน months (ค่าเริ่มต้น = ช่วงที่เลือกด้านบน) */
+  function computeStats(s, rows, months) {
+    months = months || monthsBetween(state.from, state.to);
     var idx = {}; s.questions.forEach(function (q, i) { idx[q.id] = i; });
     var radios = s.questions.filter(function (q) { return q.type === 'radio'; });
     var rated = radios.filter(function (q) { return q.positive; });
@@ -208,13 +227,13 @@
       byMonth[m] = { n: 0, pos: 0, ans: 0, q: {} };
       radios.forEach(function (q) { byMonth[m].q[q.id] = { counts: {}, pos: 0, ans: 0 }; });
     });
-    var total = { n: rows.length, pos: 0, ans: 0, q: {} };
+    var total = { n: 0, pos: 0, ans: 0, q: {} };
     radios.forEach(function (q) { total.q[q.id] = { counts: {}, pos: 0, ans: 0 }; q.options.forEach(function (o) { total.q[q.id].counts[o] = 0; }); });
     var locs = {}, comments = [];
 
     rows.forEach(function (r) {
       var bm = byMonth[r.m]; if (!bm) return;
-      bm.n++;
+      bm.n++; total.n++;
       var loc = (idx.location != null ? r.a[idx.location] : '').trim() || '(ไม่ระบุ)';
       var L = locs[loc] || (locs[loc] = { n: 0, pos: 0, ans: 0 });
       L.n++;
@@ -239,7 +258,7 @@
   }
 
   /* ================= Charts ================= */
-  function destroyCharts() { charts.forEach(function (c) { c.destroy(); }); charts = []; }
+  function destroyCharts() { charts.forEach(function (c) { c.destroy(); }); charts = []; cmpCharts = []; }
 
   Chart.defaults.font.family = "'Sarabun', system-ui, sans-serif";
   Chart.defaults.font.size = 12;
@@ -338,6 +357,8 @@
       legendHtml(stats.filter(function (x) { return x.st.rated.length; }).map(function (x) { return { color: SERIES[SURVEYS.indexOf(x.s)], label: x.s.short }; })) +
       '<div class="chart"><canvas id="ovSat"></canvas></div></div></div>';
 
+    h += overviewCompareHtml();
+
     // ตารางสรุป
     h += '<div class="panel"><h3>ตารางสรุปรายเดือน</h3><p class="sub">จำนวนผู้ตอบ (% ความพึงพอใจ)</p><div class="tbl-wrap"><table><thead><tr><th>แบบสอบถาม</th>' +
       months.map(function (m) { return '<th class="num">' + fmtMonth(m) + '</th>'; }).join('') + '<th class="num">รวม</th></tr></thead><tbody>' +
@@ -357,6 +378,169 @@
       return lineDataset(x.s.short, months.map(function (m) { return pct(x.st.byMonth[m].pos, x.st.byMonth[m].ans); }), SERIES[SURVEYS.indexOf(x.s)]);
     }) }, options: { scales: baseScales({ percent: true }), plugins: { legend: { display: false },
       tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + pctStr(c.parsed.y); } } } } } });
+  }
+
+  /* ================= เปรียบเทียบ เดือนต่อเดือน / ปีต่อปี ================= */
+  var CMP_MODES = [
+    { id: 'mom', label: 'เดือนต่อเดือน', desc: 'เทียบกับเดือนก่อนหน้า' },
+    { id: 'yoy', label: 'ปีต่อปี · เดือนเดียวกัน', desc: 'เทียบกับเดือนเดียวกันของปีที่แล้ว' },
+    { id: 'ytd', label: 'ปีต่อปี · สะสมต้นปี', desc: 'ยอดสะสมตั้งแต่ ม.ค. เทียบกับช่วงเดียวกันของปีที่แล้ว' }
+  ];
+  function cmpMonth() { return state.cmpMonth && state.months.indexOf(state.cmpMonth) >= 0 ? state.cmpMonth : state.to; }
+
+  function periodLabel(ms) {
+    if (ms.length === 1) return fmtMonthFull(ms[0]);
+    var a = ms[0].split('-'), b = ms[ms.length - 1].split('-');
+    return TH_MONTHS[+a[1] - 1] + '–' + TH_MONTHS[+b[1] - 1] + ' ' + (+b[0] + 543);
+  }
+
+  function periodsFor(mode, m) {
+    var cur, prev;
+    if (mode === 'mom') { cur = [m]; prev = [prevMonth(m)]; }
+    else if (mode === 'yoy') { cur = [m]; prev = [shiftYear(m, -1)]; }
+    else { var y = yearOf(m); cur = monthsBetween(y + '-01', m); prev = monthsBetween((y - 1) + '-01', shiftYear(m, -1)); }
+    return { cur: cur, prev: prev, curLabel: periodLabel(cur), prevLabel: periodLabel(prev) };
+  }
+
+  /** คืนตารางตัวชี้วัด: kind = count (จำนวน) | sat (% พึงพอใจ, สูง=ดี) | share (% สัดส่วน, ไม่มีดี/แย่) */
+  function compareStats(s, mode, m) {
+    var p = periodsFor(mode, m), rows = allRows(s.id);
+    var a = computeStats(s, rows, p.prev), b = computeStats(s, rows, p.cur);
+    var list = [{ label: 'จำนวนผู้ตอบ', kind: 'count', prev: a.total.n, cur: b.total.n }];
+    if (b.rated.length) {
+      list.push({ label: '% ความพึงพอใจรวม', kind: 'sat', bold: true, prev: pct(a.total.pos, a.total.ans), cur: pct(b.total.pos, b.total.ans) });
+      b.rated.forEach(function (q) {
+        list.push({ label: '% ' + qShort(q), kind: 'sat', short: qShort(q), prev: pct(a.total.q[q.id].pos, a.total.q[q.id].ans), cur: pct(b.total.q[q.id].pos, b.total.q[q.id].ans) });
+      });
+    }
+    b.radios.filter(function (q) { return !q.positive; }).forEach(function (q) {
+      q.options.forEach(function (o) {
+        list.push({ label: qShort(q) + ': ' + o, kind: 'share', short: o, prev: pct(a.total.q[q.id].counts[o] || 0, a.total.q[q.id].ans), cur: pct(b.total.q[q.id].counts[o] || 0, b.total.q[q.id].ans) });
+      });
+    });
+    return { p: p, a: a, b: b, list: list, hasPrev: a.total.n > 0 };
+  }
+
+  /** ข้อความการเปลี่ยนแปลง (HTML) */
+  function changeHtml(it) {
+    if (it.prev == null || it.cur == null || (it.kind === 'count' && !it.prev && !it.cur)) return '<span class="chg flat">–</span>';
+    var d = Math.round((it.cur - it.prev) * 10) / 10;
+    if (it.kind === 'count' && !it.prev) return '<span class="chg up">ใหม่ +' + it.cur + '</span>';
+    if (d === 0) return '<span class="chg flat">เท่าเดิม</span>';
+    var cls = it.kind === 'share' ? 'flat' : (d > 0 ? 'up' : 'down');
+    var txt = (d > 0 ? '▲ +' : '▼ ') + d;
+    if (it.kind === 'count') txt += ' ราย (' + (d > 0 ? '+' : '') + (Math.round((it.cur - it.prev) / it.prev * 1000) / 10) + '%)';
+    else txt += ' จุด';
+    return '<span class="chg ' + cls + '">' + txt + '</span>';
+  }
+  /** ค่าการเปลี่ยนแปลงเป็นตัวเลข (สำหรับ Excel) */
+  function changeNum(it) {
+    if (it.prev == null || it.cur == null) return null;
+    return Math.round((it.cur - it.prev) * 10) / 10;
+  }
+  function fmtVal(it, v) { return v == null ? '–' : (it.kind === 'count' ? v.toLocaleString() : pctStr(v)); }
+
+  function comparePanelHtml() {
+    return '<div class="panel" id="cmpPanel"><div class="cmp-head"><div><h3>📊 เปรียบเทียบผลการประเมิน</h3><p class="sub" id="cmpSub" style="margin:0"></p></div>' +
+      '<div class="cmp-ctrl noprint"><div class="seg" id="cmpSeg">' +
+      CMP_MODES.map(function (md) { return '<button type="button" data-mode="' + md.id + '">' + md.label + '</button>'; }).join('') +
+      '</div><select id="cmpMonthSel" aria-label="เดือนที่ต้องการเปรียบเทียบ">' +
+      state.months.slice().reverse().map(function (m) { return '<option value="' + m + '">' + fmtMonthFull(m) + '</option>'; }).join('') +
+      '</select></div></div><div id="cmpBody"></div></div>';
+  }
+
+  var cmpCharts = [];
+  function renderCompare(s) {
+    cmpCharts.forEach(function (c) { c.destroy(); var i = charts.indexOf(c); if (i >= 0) charts.splice(i, 1); });
+    cmpCharts = [];
+    var m = cmpMonth(), mode = state.cmpMode, md = CMP_MODES.filter(function (x) { return x.id === mode; })[0];
+    var r = compareStats(s, mode, m);
+    Array.prototype.forEach.call($('cmpSeg').children, function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === mode); });
+    $('cmpMonthSel').value = m;
+    $('cmpSub').textContent = md.label + ' — ' + r.p.curLabel + ' เทียบกับ ' + r.p.prevLabel + ' (' + md.desc + ')';
+
+    var colPrev = '#9fb0c6', colCur = C('--pos');
+    var table = '<div><div class="tbl-wrap"><table><thead><tr><th>ตัวชี้วัด</th><th class="num">' + esc(r.p.prevLabel) + '</th><th class="num">' + esc(r.p.curLabel) +
+      '</th><th class="num">เปลี่ยนแปลง</th></tr></thead><tbody>' + r.list.map(function (it) {
+        var lb = esc(it.label);
+        return '<tr><td>' + (it.bold ? '<b>' + lb + '</b>' : lb) + '</td><td class="num muted">' + fmtVal(it, it.prev) + '</td><td class="num">' +
+          (it.bold ? '<b>' + fmtVal(it, it.cur) + '</b>' : fmtVal(it, it.cur)) + '</td><td class="num">' + changeHtml(it) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      (r.hasPrev ? '' : '<p class="cmp-note">ⓘ ไม่มีข้อมูลของ ' + esc(r.p.prevLabel) + ' จึงยังเปรียบเทียบไม่ได้</p>') +
+      (m === thisMonth() ? '<p class="cmp-note">ⓘ ' + esc(fmtMonthFull(m)) + ' ยังไม่สิ้นเดือน ตัวเลขของเดือนนี้อาจยังไม่ครบ</p>' : '') + '</div>';
+
+    var barItems = r.list.filter(function (it) { return it.kind === 'sat'; });
+    var barTitle = '% ความพึงพอใจแยกตามหัวข้อ';
+    if (!barItems.length) { barItems = r.list.filter(function (it) { return it.kind === 'share'; }); barTitle = 'สัดส่วนคำตอบ (%)'; }
+    var chartBox = '<div><p class="sub" style="margin:0 0 6px"><b style="color:var(--text)">' + barTitle + '</b></p>' +
+      legendHtml([{ color: colPrev, label: r.p.prevLabel }, { color: colCur, label: r.p.curLabel }]) +
+      '<div class="chart"><canvas id="cmpBar"></canvas></div></div>';
+
+    var h = '<div class="cmp-grid">' + table + chartBox + '</div>';
+    var y = yearOf(m), rated = r.b.rated.length > 0;
+    if (mode !== 'mom') {
+      h += '<div style="margin-top:16px"><p class="sub" style="margin:0 0 6px"><b style="color:var(--text)">' + (rated ? '% ความพึงพอใจ' : 'จำนวนผู้ตอบ') +
+        'รายเดือน ปี ' + (y + 543) + ' เทียบกับปี ' + (y + 542) + '</b></p>' +
+        legendHtml([{ color: SERIES[1], label: 'ปี ' + (y + 542) }, { color: colCur, label: 'ปี ' + (y + 543) }]) +
+        '<div class="chart" style="height:240px"><canvas id="cmpYear"></canvas></div></div>';
+    }
+    $('cmpBody').innerHTML = h;
+
+    var before = charts.length;
+    makeChart('cmpBar', { type: 'bar', data: { labels: barItems.map(function (it) { return it.short || 'รวม'; }), datasets: [
+      barDataset(r.p.prevLabel, barItems.map(function (it) { return it.prev; }), colPrev),
+      barDataset(r.p.curLabel, barItems.map(function (it) { return it.cur; }), colCur)
+    ] }, options: { scales: baseScales({ percent: true }), plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + pctStr(c.parsed.y); } } } } } });
+
+    if (mode !== 'mom') {
+      var ms = monthsBetween((y - 1) + '-01', y + '-12'), st = computeStats(s, allRows(s.id), ms), now = thisMonth();
+      var val = function (mm) {
+        if (mm > now) return null;
+        var b = st.byMonth[mm];
+        return rated ? pct(b.pos, b.ans) : b.n;
+      };
+      var mk = function (yy) { return monthsBetween(yy + '-01', yy + '-12').map(val); };
+      makeChart('cmpYear', { type: 'line', data: { labels: TH_MONTHS, datasets: [
+        lineDataset('ปี ' + (y + 542), mk(y - 1), SERIES[1]),
+        lineDataset('ปี ' + (y + 543), mk(y), colCur)
+      ] }, options: { scales: baseScales(rated ? { percent: true } : {}), plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + (rated ? pctStr(c.parsed.y) : c.parsed.y + ' ราย'); } } } } } });
+    }
+    cmpCharts = charts.slice(before);
+  }
+
+  function bindCompare(s) {
+    $('cmpSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      state.cmpMode = b.getAttribute('data-mode'); renderCompare(s);
+    });
+    $('cmpMonthSel').addEventListener('change', function () { state.cmpMonth = this.value; renderCompare(s); });
+    renderCompare(s);
+  }
+
+  /** ตารางเทียบในหน้าภาพรวม: เดือนล่าสุดของช่วง เทียบเดือนก่อน และเดือนเดียวกันปีที่แล้ว */
+  function overviewCompareRows(m) {
+    return SURVEYS.map(function (s) {
+      var mo = compareStats(s, 'mom', m), yo = compareStats(s, 'yoy', m);
+      var nM = mo.list[0], nY = yo.list[0];
+      var sM = mo.list.filter(function (it) { return it.bold; })[0], sY = yo.list.filter(function (it) { return it.bold; })[0];
+      return { s: s, nM: nM, nY: nY, sM: sM, sY: sY };
+    });
+  }
+
+  function overviewCompareHtml() {
+    var m = state.to, pm = prevMonth(m), ly = shiftYear(m, -1);
+    var rows = overviewCompareRows(m);
+    return '<div class="panel"><h3>📊 เปรียบเทียบ ' + fmtMonthFull(m) + '</h3><p class="sub">เทียบกับเดือนก่อน (' + fmtMonthFull(pm) + ') และเดือนเดียวกันปีที่แล้ว (' + fmtMonthFull(ly) + ')</p>' +
+      '<div class="tbl-wrap"><table><thead><tr><th>แบบสอบถาม</th><th class="num">ผู้ตอบ</th><th class="num">เทียบเดือนก่อน</th><th class="num">เทียบปีที่แล้ว</th>' +
+      '<th class="num">% พึงพอใจ</th><th class="num">เทียบเดือนก่อน</th><th class="num">เทียบปีที่แล้ว</th></tr></thead><tbody>' +
+      rows.map(function (x) {
+        return '<tr><td>' + esc(x.s.icon + ' ' + x.s.short) + '</td><td class="num">' + x.nM.cur + '</td><td class="num">' + changeHtml(x.nM) + '</td><td class="num">' + changeHtml(x.nY) + '</td>' +
+          (x.sM ? '<td class="num"><b>' + pctStr(x.sM.cur) + '</b></td><td class="num">' + changeHtml(x.sM) + '</td><td class="num">' + changeHtml(x.sY) + '</td>'
+                : '<td class="num muted">–</td><td class="num muted">–</td><td class="num muted">–</td>') + '</tr>';
+      }).join('') + '</tbody></table></div>' +
+      (m === thisMonth() ? '<p class="cmp-note">ⓘ ' + esc(fmtMonthFull(m)) + ' ยังไม่สิ้นเดือน ตัวเลขของเดือนนี้อาจยังไม่ครบ</p>' : '') + '</div>';
   }
 
   function kpi(label, value, sub) {
@@ -390,6 +574,9 @@
       kpi('ความคิดเห็น/ข้อเสนอแนะ', st.comments.length.toLocaleString(), 'ข้อความที่ผู้ตอบเขียน') +
       '</div>';
 
+    // เปรียบเทียบ
+    h += comparePanelHtml();
+
     // แนวโน้ม
     h += '<div class="grid2"><div class="panel"><h3>จำนวนผู้ตอบรายเดือน</h3><p class="sub">ราย</p><div class="chart"><canvas id="cCount"></canvas></div></div>';
     if (st.rated.length) {
@@ -422,6 +609,7 @@
     state.comments = st.comments;
     renderComments('');
     $('cmtSearch').addEventListener('input', function (e) { renderComments(e.target.value); });
+    bindCompare(s);
 
     var labels = months.map(fmtMonth);
     makeChart('cCount', { type: 'bar', data: { labels: labels, datasets: [barDataset('ผู้ตอบ', months.map(function (m) { return st.byMonth[m].n; }), s.color || SERIES[0])] },
@@ -452,13 +640,24 @@
     } else {
       st.radios.forEach(function (q) { q.options.forEach(function (o) { cols.push({ h: o, f: function (b) { return b.q[q.id].counts[o] || 0; } }); }); });
     }
+    // คอลัมน์ "Δ เดือนก่อน": เทียบ % พึงพอใจรวม (หรือจำนวนผู้ตอบ ถ้าชุดนั้นไม่มีคำถามประเมิน) กับเดือนก่อนหน้า
+    var first = st.months[0], pmFirst = prevMonth(first);
+    var before = computeStats(s, allRows(s.id), [pmFirst]).byMonth[pmFirst];
+    var bOf = function (m) { return st.byMonth[m] || (m === pmFirst ? before : null); };
+    var deltaCell = function (m) {
+      var b = st.byMonth[m], p = bOf(prevMonth(m));
+      var it = st.rated.length ? { kind: 'sat', cur: b.ans ? pct(b.pos, b.ans) : null, prev: p && p.ans ? pct(p.pos, p.ans) : null }
+                               : { kind: 'count', cur: b.n, prev: p ? p.n : null };
+      return changeHtml(it);
+    };
     var body = st.months.slice().reverse().map(function (m) {
       var b = st.byMonth[m];
-      return '<tr><td>' + fmtMonthFull(m) + '</td><td class="num">' + b.n + '</td>' + cols.map(function (c) { return '<td class="num">' + (b.n ? c.f(b) : '–') + '</td>'; }).join('') + '</tr>';
+      return '<tr><td>' + fmtMonthFull(m) + '</td><td class="num">' + b.n + '</td>' + cols.map(function (c) { return '<td class="num">' + (b.n ? c.f(b) : '–') + '</td>'; }).join('') +
+        '<td class="num">' + deltaCell(m) + '</td></tr>';
     }).join('');
-    var tot = '<tr style="background:#f8f9fb"><td><b>รวมช่วงที่เลือก</b></td><td class="num"><b>' + st.total.n + '</b></td>' + cols.map(function (c) { return '<td class="num">' + c.f(st.total) + '</td>'; }).join('') + '</tr>';
+    var tot = '<tr style="background:#f8f9fb"><td><b>รวมช่วงที่เลือก</b></td><td class="num"><b>' + st.total.n + '</b></td>' + cols.map(function (c) { return '<td class="num">' + c.f(st.total) + '</td>'; }).join('') + '<td></td></tr>';
     return '<table><thead><tr><th>เดือน</th><th class="num">ผู้ตอบ</th>' + cols.map(function (c) { return '<th class="num">' + esc(c.h) + '</th>'; }).join('') +
-      '</tr></thead><tbody>' + body + tot + '</tbody></table>';
+      '<th class="num">Δ เดือนก่อน</th></tr></thead><tbody>' + body + tot + '</tbody></table>';
   }
 
   var COMMENT_LIMIT = 200;
@@ -523,6 +722,30 @@
     return out;
   }
 
+  function compareSheet(s) {
+    var m = cmpMonth(), out = [];
+    CMP_MODES.forEach(function (md) {
+      var r = compareStats(s, md.id, m);
+      out.push([md.label + ': ' + r.p.curLabel + ' เทียบกับ ' + r.p.prevLabel]);
+      out.push(['ตัวชี้วัด', r.p.prevLabel, r.p.curLabel, 'เปลี่ยนแปลง', 'หน่วย']);
+      r.list.forEach(function (it) { out.push([it.label, it.prev, it.cur, changeNum(it), it.kind === 'count' ? 'ราย' : 'จุด (%)']); });
+      out.push([]);
+    });
+    return out;
+  }
+
+  function overviewCompareSheet() {
+    var m = state.to;
+    var out = [['เปรียบเทียบ ' + fmtMonthFull(m) + ' กับเดือนก่อน (' + fmtMonthFull(prevMonth(m)) + ') และปีที่แล้ว (' + fmtMonthFull(shiftYear(m, -1)) + ')'],
+      ['แบบสอบถาม', 'ผู้ตอบ', 'ผู้ตอบ เดือนก่อน', 'ผู้ตอบ ปีที่แล้ว', '% พึงพอใจ', '% เดือนก่อน', '% ปีที่แล้ว', 'Δ เดือนก่อน (จุด)', 'Δ ปีที่แล้ว (จุด)']];
+    overviewCompareRows(m).forEach(function (x) {
+      out.push([x.s.short, x.nM.cur, x.nM.prev, x.nY.prev,
+        x.sM ? x.sM.cur : null, x.sM ? x.sM.prev : null, x.sY ? x.sY.prev : null,
+        x.sM ? changeNum(x.sM) : null, x.sY ? changeNum(x.sY) : null]);
+    });
+    return out;
+  }
+
   function sheetName(n) { return n.replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31); }
 
   function addSheet(wb, name, aoa) {
@@ -538,10 +761,12 @@
     var wb = XLSX.utils.book_new();
     if (state.tab === 'overview') {
       addSheet(wb, 'สรุปภาพรวม', overviewSheet());
+      addSheet(wb, 'เปรียบเทียบ', overviewCompareSheet());
       SURVEYS.forEach(function (s) { addSheet(wb, 'ข้อมูล-' + s.short, rawSheet(s)); });
     } else {
       var s = surveyById(state.tab), st = computeStats(s, rowsInRange(s.id));
       addSheet(wb, 'สรุปรายเดือน', monthSheet(s, st));
+      addSheet(wb, 'เปรียบเทียบ', compareSheet(s));
       addSheet(wb, 'สรุปรายคำถาม', questionSheet(st));
       addSheet(wb, 'สรุปตามจุด', [['จุดสอบถาม', 'ผู้ตอบ', '% พึงพอใจ']].concat(st.locs.map(function (l) { return [l.name, l.n, l.sat]; })));
       addSheet(wb, 'ข้อมูลดิบ', rawSheet(s));
@@ -634,7 +859,7 @@
     state.tab = b.getAttribute('data-tab'); render();
   });
   $('fromM').addEventListener('change', function () { state.from = this.value; if (state.from > state.to) { state.to = state.from; $('toM').value = state.to; } render(); });
-  $('toM').addEventListener('change', function () { state.to = this.value; if (state.to < state.from) { state.from = state.to; $('fromM').value = state.from; } render(); });
+  $('toM').addEventListener('change', function () { state.to = this.value; state.cmpMonth = ''; if (state.to < state.from) { state.from = state.to; $('fromM').value = state.from; } render(); });
   $('refreshBtn').addEventListener('click', function () { fetchData(); });
   $('xlsxBtn').addEventListener('click', exportExcel);
   $('csvBtn').addEventListener('click', exportCsv);
