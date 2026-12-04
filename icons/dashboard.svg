@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22305e"/><stop offset="1" stop-color="#0c1430"/></linearGradient>
+    <radialGradient id="hl" cx="50%" cy="38%" r="55%"><stop offset="0" stop-color="#ffffff" stop-opacity=".10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9eef7"/></linearGradient>
+    <linearGradient id="b1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2cc9a6"/><stop offset="1" stop-color="#14947a"/></linearGradient>
+    <linearGradient id="b2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8ff0"/><stop offset="1" stop-color="#2a62c9"/></linearGradient>
+    <linearGradient id="b3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a7cf5"/><stop offset="1" stop-color="#6a4ce2"/></linearGradient>
+    <linearGradient id="b4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fd08a"/><stop offset="1" stop-color="#18a160"/></linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#000" flood-opacity=".4"/></filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#hl)"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity=".05" stroke-width="3">
+    <circle cx="512" cy="430" r="200"/><circle cx="512" cy="430" r="290"/><circle cx="512" cy="430" r="380"/><circle cx="512" cy="430" r="470"/>
+  </g>
+  <g filter="url(#sh)">
+    <rect x="236" y="226" width="552" height="400" rx="40" fill="url(#win)"/>
+    <path d="M236 266a40 40 0 0 1 40-40h472a40 40 0 0 1 40 40v26H236z" fill="#2c8f7f"/>
+    <circle cx="282" cy="262" r="12" fill="#ff6b6b"/><circle cx="320" cy="262" r="12" fill="#ffc94a"/><circle cx="358" cy="262" r="12" fill="#5ee08f"/>
+    <path d="M286 580h452" stroke="#cdd6e6" stroke-width="6" stroke-linecap="round"/>
+    <rect x="304" y="470" width="66" height="110" rx="12" fill="url(#b1)"/>
+    <rect x="404" y="400" width="66" height="180" rx="12" fill="url(#b2)"/>
+    <rect x="504" y="440" width="66" height="140" rx="12" fill="url(#b3)"/>
+    <rect x="604" y="350" width="66" height="230" rx="12" fill="url(#b4)"/>
+    <path d="M337 418L437 352 537 382 637 308" fill="none" stroke="#f29b2f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#fff" stroke="#f29b2f" stroke-width="9"><circle cx="337" cy="418" r="15"/><circle cx="437" cy="352" r="15"/><circle cx="537" cy="382" r="15"/><circle cx="637" cy="308" r="15"/></g>
+  </g>
+  <g filter="url(#sh)" transform="translate(736 600)">
+    <circle r="88" fill="#ffffff"/>
+    <circle r="72" fill="#22b35e"/>
+    <path d="M-34 2l22 22 44-48" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="512" y="858" text-anchor="middle" font-family="Inter, 'DejaVu Sans', sans-serif" font-weight="800" font-size="118" letter-spacing="22" fill="#ffffff">SBK</text>
+</svg>

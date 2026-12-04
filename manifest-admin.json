@@ -1,0 +1,16 @@
+{
+  "id": "./admin.html",
+  "name": "SBK Dashboard",
+  "short_name": "SBK Dashboard",
+  "lang": "th",
+  "start_url": "./admin.html",
+  "scope": "./admin.html",
+  "display": "standalone",
+  "background_color": "#f4f5f8",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icons/dashboard-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/dashboard-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/dashboard-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

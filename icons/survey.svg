@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#245f53"/><stop offset="1" stop-color="#0d332c"/></linearGradient>
+    <radialGradient id="hl" cx="50%" cy="38%" r="55%"><stop offset="0" stop-color="#ffffff" stop-opacity=".10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ae6a"/><stop offset="1" stop-color="#e0662f"/></linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#fdeee2"/></linearGradient>
+    <linearGradient id="badge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#f29b2f"/></linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#000" flood-opacity=".35"/></filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#hl)"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity=".05" stroke-width="3">
+    <circle cx="512" cy="430" r="200"/><circle cx="512" cy="430" r="290"/><circle cx="512" cy="430" r="380"/><circle cx="512" cy="430" r="470"/>
+  </g>
+  <g transform="translate(512 404) scale(1.2) translate(-546 -399)">
+  <g filter="url(#sh)">
+    <rect x="352" y="196" width="300" height="400" rx="46" fill="url(#board)"/>
+    <rect x="384" y="248" width="236" height="318" rx="26" fill="url(#paper)"/>
+    <rect x="432" y="166" width="140" height="74" rx="28" fill="#a83f17"/>
+    <rect x="466" y="186" width="72" height="22" rx="11" fill="#f6c9a2"/>
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <rect x="410" y="290" width="54" height="54" rx="14" fill="#2fb57a" stroke="none"/>
+      <path d="M422 318l12 12 20-24" stroke="#fff" stroke-width="10"/>
+      <path d="M486 307h104M486 330h70" stroke="#f3c09a" stroke-width="14"/>
+      <rect x="410" y="378" width="54" height="54" rx="14" fill="#2fb57a" stroke="none"/>
+      <path d="M422 406l12 12 20-24" stroke="#fff" stroke-width="10"/>
+      <path d="M486 395h104M486 418h70" stroke="#f3c09a" stroke-width="14"/>
+      <rect x="410" y="466" width="54" height="54" rx="14" fill="#fff" stroke="#f3c09a" stroke-width="6"/>
+      <path d="M486 483h104M486 506h70" stroke="#f3c09a" stroke-width="14"/>
+    </g>
+  </g>
+  <g filter="url(#sh)" transform="translate(648 540)">
+    <circle r="92" fill="#ffffff"/>
+    <circle r="76" fill="url(#badge)"/>
+    <path d="M0-46l13.5 27.4 30.2 4.4-21.9 21.3 5.2 30.1L0 23 -27 37.2l5.2-30.1L-43.7-14.2l30.2-4.4z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+  </g>
+  <text x="512" y="858" text-anchor="middle" font-family="Inter, 'DejaVu Sans', sans-serif" font-weight="800" font-size="118" letter-spacing="22" fill="#ffffff">SBK</text>
+</svg>
