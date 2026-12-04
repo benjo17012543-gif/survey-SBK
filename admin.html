@@ -39,6 +39,11 @@
   .login p{color:var(--text2);margin:0 0 20px}
   .login input{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;outline:none;margin-bottom:12px}
   .login input:focus{border-color:var(--accent)}
+  .remember{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;padding:6px 2px;margin:-2px 0 2px;user-select:none}
+  .login .remember input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent);cursor:pointer}
+  .remember span{font-size:.95rem}
+  .remember-note{font-size:.8rem;color:var(--text2);text-align:left;margin:0 0 12px 32px}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;color:var(--text2);background:#eef0f4;border-radius:999px;padding:3px 10px}
   .msg-err{color:#b42318;font-size:.9rem;min-height:1.3em;margin-bottom:6px}
 
   /* Layout */
@@ -98,6 +103,11 @@
   .chg{white-space:nowrap;font-variant-numeric:tabular-nums}
   .chg.flat{color:var(--text2)}
   td.muted{color:var(--text2)}
+  .cmp-ctrl label{font-size:.85rem;color:var(--text2);display:inline-flex;align-items:center;gap:6px}
+  .yoy-tbl tbody tr{cursor:pointer}
+  .yoy-tbl tbody tr:hover td{background:#f5f7fb}
+  .yoy-tbl tbody tr.sel td{background:#eaf2fd}
+  .yoy-tbl tbody tr.future td{color:var(--text2);cursor:default}
   .cmp-note{font-size:.82rem;color:var(--text2);margin-top:8px}
   @media (max-width:860px){ .cmp-grid{grid-template-columns:1fr} }
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#191919;color:#fff;padding:10px 18px;border-radius:10px;font-size:.9rem;z-index:20}
@@ -126,7 +136,10 @@
   <form class="box" id="loginForm">
     <h1>📊 Dashboard ผู้ดูแลระบบ</h1>
     <p class="appTitle">แบบสอบถามความพึงพอใจ</p>
-    <input type="password" id="pw" placeholder="รหัสผ่าน" autocomplete="current-password" required>
+    <input type="text" name="username" value="SBK Dashboard" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+    <input type="password" id="pw" name="password" placeholder="รหัสผ่าน" autocomplete="current-password" required>
+    <label class="remember" for="rememberPw"><input type="checkbox" id="rememberPw"><span>จำรหัสผ่านในเครื่องนี้ (ไม่ต้องกรอกซ้ำ)</span></label>
+    <p class="remember-note">ไม่ควรติ๊กบนเครื่องที่ใช้ร่วมกับผู้อื่น</p>
     <div class="msg-err" id="loginErr"></div>
     <button class="btn primary" style="width:100%;justify-content:center;padding:11px" id="loginBtn">เข้าสู่ระบบ</button>
   </form>
@@ -138,6 +151,7 @@
     <div class="top-in">
       <h1>📊 Dashboard <span class="appTitle">แบบสอบถามความพึงพอใจ</span></h1>
       <span class="meta" id="updatedAt"></span>
+      <span class="badge hidden" id="rememberBadge" title="กด ออกจากระบบ เพื่อให้ลืมรหัสผ่าน">🔒 จำรหัสไว้ในเครื่องนี้</span>
       <span class="sp"></span>
       <a id="sheetLink" class="meta" href="#" target="_blank" rel="noopener">เปิด Google Sheet ↗</a>
       <button class="btn" id="logoutBtn" type="button">ออกจากระบบ</button>
@@ -171,7 +185,7 @@
   var C = function (n) { return css.getPropertyValue(n).trim(); };
   var SERIES = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'].map(C);
 
-  var state = { pw: '', payload: null, tab: 'overview', from: '', to: '', months: [], cmpMode: 'mom', cmpMonth: '' };
+  var state = { pw: '', payload: null, tab: 'overview', from: '', to: '', months: [], cmpMode: 'mom', cmpMonth: '', cmpBase: 0 };
   var charts = [];
   var $ = function (id) { return document.getElementById(id); };
 
@@ -193,6 +207,11 @@
   function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
   function store(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} }
   function load(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  // รหัสที่ "จำไว้" เก็บใน localStorage (อยู่ต่อแม้ปิดเบราว์เซอร์/แอป) เฉพาะเครื่องนี้เท่านั้น
+  var REMEMBER_KEY = 'sbk_admin_pw';
+  function remember(v) { try { v == null ? localStorage.removeItem(REMEMBER_KEY) : localStorage.setItem(REMEMBER_KEY, v); } catch (e) {} }
+  function remembered() { try { return localStorage.getItem(REMEMBER_KEY); } catch (e) { return null; } }
+  function forgetAll() { store('svpw', null); remember(null); }
 
   /** สีของตัวเลือก: เชิงบวก=น้ำเงิน, เชิงลบ=แดง, กลาง=เทา; คำถามไม่มีขั้ว=สีหมวดตามลำดับ */
   function optionColors(q) {
@@ -370,6 +389,10 @@
       }).join('') + '</tbody></table></div></div>';
 
     $('content').innerHTML = h;
+    var cm = cmpMonth();
+    $('ovCmpMonth').value = cm; $('ovCmpBase').value = String(cmpBase(cm));
+    $('ovCmpMonth').addEventListener('change', function () { state.cmpMonth = this.value; render(); });
+    $('ovCmpBase').addEventListener('change', function () { state.cmpBase = +this.value; render(); });
     var labels = months.map(fmtMonth);
     makeChart('ovCount', { type: 'bar', data: { labels: labels, datasets: stats.map(function (x, i) {
       return barDataset(x.s.short, months.map(function (m) { return x.st.byMonth[m].n; }), SERIES[i], true);
@@ -387,6 +410,18 @@
     { id: 'ytd', label: 'ปีต่อปี · สะสมต้นปี', desc: 'ยอดสะสมตั้งแต่ ม.ค. เทียบกับช่วงเดียวกันของปีที่แล้ว' }
   ];
   function cmpMonth() { return state.cmpMonth && state.months.indexOf(state.cmpMonth) >= 0 ? state.cmpMonth : state.to; }
+  /** ปี (ค.ศ.) ที่มีข้อมูล ตั้งแต่ปีแรกจนถึงปีก่อนหน้าของเดือนที่เลือก — ให้เลือกเป็น "ปีที่ใช้เทียบ" */
+  function baseYearsFor(m) {
+    var y = yearOf(m), first = state.months.length ? Math.min(yearOf(state.months[0]), y - 1) : y - 1, out = [];
+    for (var yy = y - 1; yy >= first; yy--) out.push(yy);
+    return out;
+  }
+  /** ปีที่ใช้เทียบ (ค่าเริ่มต้น = ปีที่แล้ว) */
+  function cmpBase(m) {
+    var y = yearOf(m);
+    return state.cmpBase && state.cmpBase < y && baseYearsFor(m).indexOf(state.cmpBase) >= 0 ? state.cmpBase : y - 1;
+  }
+  function beYear(y) { return y + 543; }
 
   function periodLabel(ms) {
     if (ms.length === 1) return fmtMonthFull(ms[0]);
@@ -394,17 +429,18 @@
     return TH_MONTHS[+a[1] - 1] + '–' + TH_MONTHS[+b[1] - 1] + ' ' + (+b[0] + 543);
   }
 
-  function periodsFor(mode, m) {
-    var cur, prev;
+  /** base = ปี ค.ศ. ที่ใช้เทียบ (เฉพาะโหมดปีต่อปี; ไม่ใส่ = ปีที่แล้ว) */
+  function periodsFor(mode, m, base) {
+    var cur, prev, y = yearOf(m), off = (base || y - 1) - y;
     if (mode === 'mom') { cur = [m]; prev = [prevMonth(m)]; }
-    else if (mode === 'yoy') { cur = [m]; prev = [shiftYear(m, -1)]; }
-    else { var y = yearOf(m); cur = monthsBetween(y + '-01', m); prev = monthsBetween((y - 1) + '-01', shiftYear(m, -1)); }
+    else if (mode === 'yoy') { cur = [m]; prev = [shiftYear(m, off)]; }
+    else { cur = monthsBetween(y + '-01', m); prev = monthsBetween((y + off) + '-01', shiftYear(m, off)); }
     return { cur: cur, prev: prev, curLabel: periodLabel(cur), prevLabel: periodLabel(prev) };
   }
 
   /** คืนตารางตัวชี้วัด: kind = count (จำนวน) | sat (% พึงพอใจ, สูง=ดี) | share (% สัดส่วน, ไม่มีดี/แย่) */
-  function compareStats(s, mode, m) {
-    var p = periodsFor(mode, m), rows = allRows(s.id);
+  function compareStats(s, mode, m, base) {
+    var p = periodsFor(mode, m, base), rows = allRows(s.id);
     var a = computeStats(s, rows, p.prev), b = computeStats(s, rows, p.cur);
     var list = [{ label: 'จำนวนผู้ตอบ', kind: 'count', prev: a.total.n, cur: b.total.n }];
     if (b.rated.length) {
@@ -444,9 +480,42 @@
     return '<div class="panel" id="cmpPanel"><div class="cmp-head"><div><h3>📊 เปรียบเทียบผลการประเมิน</h3><p class="sub" id="cmpSub" style="margin:0"></p></div>' +
       '<div class="cmp-ctrl noprint"><div class="seg" id="cmpSeg">' +
       CMP_MODES.map(function (md) { return '<button type="button" data-mode="' + md.id + '">' + md.label + '</button>'; }).join('') +
-      '</div><select id="cmpMonthSel" aria-label="เดือนที่ต้องการเปรียบเทียบ">' +
-      state.months.slice().reverse().map(function (m) { return '<option value="' + m + '">' + fmtMonthFull(m) + '</option>'; }).join('') +
-      '</select></div></div><div id="cmpBody"></div></div>';
+      '</div><label>เดือน <select id="cmpMonthSel" aria-label="เดือนที่ต้องการเปรียบเทียบ">' + monthOptions() + '</select></label>' +
+      '<label id="cmpBaseWrap">เทียบกับปี <select id="cmpBaseSel" aria-label="ปีที่ใช้เทียบ"></select></label>' +
+      '</div></div><div id="cmpBody"></div></div>';
+  }
+  function monthOptions() {
+    return state.months.slice().reverse().map(function (m) { return '<option value="' + m + '">' + fmtMonthFull(m) + '</option>'; }).join('');
+  }
+  function baseOptions(m) {
+    return baseYearsFor(m).map(function (y) { return '<option value="' + y + '">' + beYear(y) + (y === yearOf(m) - 1 ? ' (ปีที่แล้ว)' : '') + '</option>'; }).join('');
+  }
+
+  /** ตารางเทียบรายเดือนทั้งปี: ทุกเดือนของปีที่เลือก เทียบกับเดือนเดียวกันของปีที่ใช้เทียบ */
+  function yearTableData(s, y, base) {
+    var rows = allRows(s.id), now = thisMonth();
+    return monthsBetween(y + '-01', y + '-12').map(function (m) {
+      var r = compareStats(s, 'yoy', m, base);
+      var sat = r.list.filter(function (it) { return it.bold; })[0];
+      return { m: m, bm: shiftYear(m, base - y), future: m > now, n: r.list[0], sat: sat };
+    });
+  }
+  function yearTableHtml(s, y, base, sel) {
+    var data = yearTableData(s, y, base), rated = data.some(function (d) { return d.sat; });
+    var Y = beYear(y), B = beYear(base);
+    return '<div style="margin-top:16px"><p class="sub" style="margin:0 0 6px"><b style="color:var(--text)">เทียบรายเดือนทั้งปี: ปี ' + Y + ' กับปี ' + B + '</b>' +
+      ' <span class="noprint">· กดที่แถวเพื่อดูรายละเอียดเดือนนั้น</span></p><div class="tbl-wrap"><table class="yoy-tbl"><thead><tr><th>เดือน</th>' +
+      '<th class="num">ผู้ตอบ ' + B + '</th><th class="num">ผู้ตอบ ' + Y + '</th><th class="num">เปลี่ยนแปลง</th>' +
+      (rated ? '<th class="num">% พึงพอใจ ' + B + '</th><th class="num">% พึงพอใจ ' + Y + '</th><th class="num">เปลี่ยนแปลง</th>' : '') +
+      '</tr></thead><tbody>' + data.map(function (d) {
+        var cls = d.future ? 'future' : (d.m === sel ? 'sel' : '');
+        var mn = TH_MONTHS_FULL[+d.m.split('-')[1] - 1];
+        if (d.future) return '<tr class="future"><td>' + mn + '</td><td class="num muted">' + d.n.prev + '</td><td class="num">–</td><td class="num">–</td>' +
+          (rated ? '<td class="num muted">' + (d.sat ? pctStr(d.sat.prev) : '–') + '</td><td class="num">–</td><td class="num">–</td>' : '') + '</tr>';
+        return '<tr class="' + cls + '" data-m="' + d.m + '"><td>' + mn + '</td><td class="num muted">' + d.n.prev + '</td><td class="num">' + d.n.cur + '</td><td class="num">' + changeHtml(d.n) + '</td>' +
+          (rated ? (d.sat ? '<td class="num muted">' + pctStr(d.sat.prev) + '</td><td class="num">' + pctStr(d.sat.cur) + '</td><td class="num">' + changeHtml(d.sat) + '</td>'
+                          : '<td class="num muted">–</td><td class="num">–</td><td class="num">–</td>') : '') + '</tr>';
+      }).join('') + '</tbody></table></div></div>';
   }
 
   var cmpCharts = [];
@@ -454,10 +523,14 @@
     cmpCharts.forEach(function (c) { c.destroy(); var i = charts.indexOf(c); if (i >= 0) charts.splice(i, 1); });
     cmpCharts = [];
     var m = cmpMonth(), mode = state.cmpMode, md = CMP_MODES.filter(function (x) { return x.id === mode; })[0];
-    var r = compareStats(s, mode, m);
+    var base = cmpBase(m), y = yearOf(m), isYoy = mode !== 'mom';
+    var r = compareStats(s, mode, m, base);
     Array.prototype.forEach.call($('cmpSeg').children, function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === mode); });
     $('cmpMonthSel').value = m;
-    $('cmpSub').textContent = md.label + ' — ' + r.p.curLabel + ' เทียบกับ ' + r.p.prevLabel + ' (' + md.desc + ')';
+    $('cmpBaseSel').innerHTML = baseOptions(m); $('cmpBaseSel').value = String(base);
+    $('cmpBaseWrap').classList.toggle('hidden', !isYoy);
+    var desc = isYoy && base !== y - 1 ? md.desc.replace('ปีที่แล้ว', 'ปี ' + beYear(base)) : md.desc;
+    $('cmpSub').textContent = md.label + ' — ' + r.p.curLabel + ' เทียบกับ ' + r.p.prevLabel + ' (' + desc + ')';
 
     var colPrev = '#9fb0c6', colCur = C('--pos');
     var table = '<div><div class="tbl-wrap"><table><thead><tr><th>ตัวชี้วัด</th><th class="num">' + esc(r.p.prevLabel) + '</th><th class="num">' + esc(r.p.curLabel) +
@@ -477,14 +550,23 @@
       '<div class="chart"><canvas id="cmpBar"></canvas></div></div>';
 
     var h = '<div class="cmp-grid">' + table + chartBox + '</div>';
-    var y = yearOf(m), rated = r.b.rated.length > 0;
-    if (mode !== 'mom') {
+    var rated = r.b.rated.length > 0;
+    if (isYoy) {
       h += '<div style="margin-top:16px"><p class="sub" style="margin:0 0 6px"><b style="color:var(--text)">' + (rated ? '% ความพึงพอใจ' : 'จำนวนผู้ตอบ') +
-        'รายเดือน ปี ' + (y + 543) + ' เทียบกับปี ' + (y + 542) + '</b></p>' +
-        legendHtml([{ color: SERIES[1], label: 'ปี ' + (y + 542) }, { color: colCur, label: 'ปี ' + (y + 543) }]) +
+        'รายเดือน ปี ' + beYear(y) + ' เทียบกับปี ' + beYear(base) + '</b></p>' +
+        legendHtml([{ color: SERIES[1], label: 'ปี ' + beYear(base) }, { color: colCur, label: 'ปี ' + beYear(y) }]) +
         '<div class="chart" style="height:240px"><canvas id="cmpYear"></canvas></div></div>';
+      h += yearTableHtml(s, y, base, m);
     }
     $('cmpBody').innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll('#cmpBody .yoy-tbl tr[data-m]'), function (tr) {
+      tr.addEventListener('click', function () {
+        state.cmpMonth = tr.getAttribute('data-m');
+        if (state.cmpMode === 'mom') state.cmpMode = 'yoy';
+        renderCompare(s);
+        $('cmpPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
 
     var before = charts.length;
     makeChart('cmpBar', { type: 'bar', data: { labels: barItems.map(function (it) { return it.short || 'รวม'; }), datasets: [
@@ -493,8 +575,8 @@
     ] }, options: { scales: baseScales({ percent: true }), plugins: { legend: { display: false },
       tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + pctStr(c.parsed.y); } } } } } });
 
-    if (mode !== 'mom') {
-      var ms = monthsBetween((y - 1) + '-01', y + '-12'), st = computeStats(s, allRows(s.id), ms), now = thisMonth();
+    if (isYoy) {
+      var ms = monthsBetween(base + '-01', y + '-12'), st = computeStats(s, allRows(s.id), ms), now = thisMonth();
       var val = function (mm) {
         if (mm > now) return null;
         var b = st.byMonth[mm];
@@ -502,8 +584,8 @@
       };
       var mk = function (yy) { return monthsBetween(yy + '-01', yy + '-12').map(val); };
       makeChart('cmpYear', { type: 'line', data: { labels: TH_MONTHS, datasets: [
-        lineDataset('ปี ' + (y + 542), mk(y - 1), SERIES[1]),
-        lineDataset('ปี ' + (y + 543), mk(y), colCur)
+        lineDataset('ปี ' + beYear(base), mk(base), SERIES[1]),
+        lineDataset('ปี ' + beYear(y), mk(y), colCur)
       ] }, options: { scales: baseScales(rated ? { percent: true } : {}), plugins: { legend: { display: false },
         tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + (rated ? pctStr(c.parsed.y) : c.parsed.y + ' ราย'); } } } } } });
     }
@@ -516,13 +598,14 @@
       state.cmpMode = b.getAttribute('data-mode'); renderCompare(s);
     });
     $('cmpMonthSel').addEventListener('change', function () { state.cmpMonth = this.value; renderCompare(s); });
+    $('cmpBaseSel').addEventListener('change', function () { state.cmpBase = +this.value; renderCompare(s); });
     renderCompare(s);
   }
 
   /** ตารางเทียบในหน้าภาพรวม: เดือนล่าสุดของช่วง เทียบเดือนก่อน และเดือนเดียวกันปีที่แล้ว */
-  function overviewCompareRows(m) {
+  function overviewCompareRows(m, base) {
     return SURVEYS.map(function (s) {
-      var mo = compareStats(s, 'mom', m), yo = compareStats(s, 'yoy', m);
+      var mo = compareStats(s, 'mom', m), yo = compareStats(s, 'yoy', m, base);
       var nM = mo.list[0], nY = yo.list[0];
       var sM = mo.list.filter(function (it) { return it.bold; })[0], sY = yo.list.filter(function (it) { return it.bold; })[0];
       return { s: s, nM: nM, nY: nY, sM: sM, sY: sY };
@@ -530,11 +613,13 @@
   }
 
   function overviewCompareHtml() {
-    var m = state.to, pm = prevMonth(m), ly = shiftYear(m, -1);
-    var rows = overviewCompareRows(m);
-    return '<div class="panel"><h3>📊 เปรียบเทียบ ' + fmtMonthFull(m) + '</h3><p class="sub">เทียบกับเดือนก่อน (' + fmtMonthFull(pm) + ') และเดือนเดียวกันปีที่แล้ว (' + fmtMonthFull(ly) + ')</p>' +
-      '<div class="tbl-wrap"><table><thead><tr><th>แบบสอบถาม</th><th class="num">ผู้ตอบ</th><th class="num">เทียบเดือนก่อน</th><th class="num">เทียบปีที่แล้ว</th>' +
-      '<th class="num">% พึงพอใจ</th><th class="num">เทียบเดือนก่อน</th><th class="num">เทียบปีที่แล้ว</th></tr></thead><tbody>' +
+    var m = cmpMonth(), base = cmpBase(m), pm = prevMonth(m), ly = shiftYear(m, base - yearOf(m));
+    var rows = overviewCompareRows(m, base), yl = 'เทียบ ' + fmtMonth(ly);
+    return '<div class="panel"><div class="cmp-head"><div><h3>📊 เปรียบเทียบ ' + fmtMonthFull(m) + '</h3><p class="sub" style="margin:0">เทียบกับเดือนก่อน (' + fmtMonthFull(pm) + ') และเดือนเดียวกันของปี ' + beYear(base) + ' (' + fmtMonthFull(ly) + ')</p></div>' +
+      '<div class="cmp-ctrl noprint"><label>เดือน <select id="ovCmpMonth">' + monthOptions() + '</select></label>' +
+      '<label>เทียบกับปี <select id="ovCmpBase">' + baseOptions(m) + '</select></label></div></div>' +
+      '<div class="tbl-wrap"><table><thead><tr><th>แบบสอบถาม</th><th class="num">ผู้ตอบ</th><th class="num">เทียบเดือนก่อน</th><th class="num">' + yl + '</th>' +
+      '<th class="num">% พึงพอใจ</th><th class="num">เทียบเดือนก่อน</th><th class="num">' + yl + '</th></tr></thead><tbody>' +
       rows.map(function (x) {
         return '<tr><td>' + esc(x.s.icon + ' ' + x.s.short) + '</td><td class="num">' + x.nM.cur + '</td><td class="num">' + changeHtml(x.nM) + '</td><td class="num">' + changeHtml(x.nY) + '</td>' +
           (x.sM ? '<td class="num"><b>' + pctStr(x.sM.cur) + '</b></td><td class="num">' + changeHtml(x.sM) + '</td><td class="num">' + changeHtml(x.sY) + '</td>'
@@ -723,22 +808,28 @@
   }
 
   function compareSheet(s) {
-    var m = cmpMonth(), out = [];
+    var m = cmpMonth(), base = cmpBase(m), y = yearOf(m), out = [];
     CMP_MODES.forEach(function (md) {
-      var r = compareStats(s, md.id, m);
+      var r = compareStats(s, md.id, m, base);
       out.push([md.label + ': ' + r.p.curLabel + ' เทียบกับ ' + r.p.prevLabel]);
       out.push(['ตัวชี้วัด', r.p.prevLabel, r.p.curLabel, 'เปลี่ยนแปลง', 'หน่วย']);
       r.list.forEach(function (it) { out.push([it.label, it.prev, it.cur, changeNum(it), it.kind === 'count' ? 'ราย' : 'จุด (%)']); });
       out.push([]);
     });
+    out.push(['เทียบรายเดือนทั้งปี: ปี ' + beYear(y) + ' กับปี ' + beYear(base)]);
+    out.push(['เดือน', 'ผู้ตอบ ' + beYear(base), 'ผู้ตอบ ' + beYear(y), 'Δ ผู้ตอบ (ราย)', '% พึงพอใจ ' + beYear(base), '% พึงพอใจ ' + beYear(y), 'Δ (จุด)']);
+    yearTableData(s, y, base).forEach(function (d) {
+      out.push([TH_MONTHS_FULL[+d.m.split('-')[1] - 1], d.n.prev, d.future ? null : d.n.cur, d.future || (!d.n.prev && !d.n.cur) ? null : changeNum(d.n),
+        d.sat ? d.sat.prev : null, d.sat && !d.future ? d.sat.cur : null, d.sat && !d.future ? changeNum(d.sat) : null]);
+    });
     return out;
   }
 
   function overviewCompareSheet() {
-    var m = state.to;
-    var out = [['เปรียบเทียบ ' + fmtMonthFull(m) + ' กับเดือนก่อน (' + fmtMonthFull(prevMonth(m)) + ') และปีที่แล้ว (' + fmtMonthFull(shiftYear(m, -1)) + ')'],
-      ['แบบสอบถาม', 'ผู้ตอบ', 'ผู้ตอบ เดือนก่อน', 'ผู้ตอบ ปีที่แล้ว', '% พึงพอใจ', '% เดือนก่อน', '% ปีที่แล้ว', 'Δ เดือนก่อน (จุด)', 'Δ ปีที่แล้ว (จุด)']];
-    overviewCompareRows(m).forEach(function (x) {
+    var m = cmpMonth(), base = cmpBase(m), ly = fmtMonth(shiftYear(m, base - yearOf(m)));
+    var out = [['เปรียบเทียบ ' + fmtMonthFull(m) + ' กับเดือนก่อน (' + fmtMonthFull(prevMonth(m)) + ') และ ' + fmtMonthFull(shiftYear(m, base - yearOf(m)))],
+      ['แบบสอบถาม', 'ผู้ตอบ', 'ผู้ตอบ เดือนก่อน', 'ผู้ตอบ ' + ly, '% พึงพอใจ', '% เดือนก่อน', '% ' + ly, 'Δ เดือนก่อน (จุด)', 'Δ ' + ly + ' (จุด)']];
+    overviewCompareRows(m, base).forEach(function (x) {
       out.push([x.s.short, x.nM.cur, x.nM.prev, x.nY.prev,
         x.sM ? x.sM.cur : null, x.sM ? x.sM.prev : null, x.sY ? x.sY.prev : null,
         x.sM ? changeNum(x.sM) : null, x.sY ? changeNum(x.sY) : null]);
@@ -834,26 +925,40 @@
       });
   }
 
+  /** silent = เข้าสู่ระบบอัตโนมัติจากรหัสที่เคยจำไว้ */
   function login(pw, silent) {
     state.pw = pw;
     $('loginBtn').disabled = true;
-    $('loginErr').textContent = '';
+    $('loginErr').textContent = silent ? 'กำลังเข้าสู่ระบบอัตโนมัติ...' : '';
     fetchData(function (err) {
       $('loginBtn').disabled = false;
       if (err) {
-        store('svpw', null);
+        var wrongPw = /รหัสผ่าน/.test(err.message || '');
         $('loginView').classList.remove('hidden'); $('appView').classList.add('hidden');
-        if (!silent) $('loginErr').textContent = err.message || 'เข้าสู่ระบบไม่สำเร็จ';
+        if (silent && wrongPw) {
+          // รหัสที่จำไว้ใช้ไม่ได้แล้ว (เช่น เปลี่ยนรหัสใน Script Properties) -> ลืมทิ้ง
+          forgetAll();
+          $('pw').value = ''; $('rememberPw').checked = false;
+          $('loginErr').textContent = 'รหัสผ่านที่จำไว้ใช้ไม่ได้แล้ว กรุณากรอกใหม่';
+        } else if (silent) {
+          // เชื่อมต่อไม่ได้ชั่วคราว: เก็บรหัสที่จำไว้ต่อ ให้กดเข้าสู่ระบบอีกครั้งได้เลย
+          $('loginErr').textContent = (err.message || 'เชื่อมต่อไม่ได้') + ' (รหัสที่จำไว้ยังอยู่ กด เข้าสู่ระบบ ได้เลย)';
+        } else {
+          if (wrongPw) store('svpw', null);
+          $('loginErr').textContent = err.message || 'เข้าสู่ระบบไม่สำเร็จ';
+        }
         return;
       }
       store('svpw', pw);
+      if ($('rememberPw').checked) remember(pw); else remember(null);
+      $('rememberBadge').classList.toggle('hidden', !$('rememberPw').checked);
       $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
       render(); // วาดกราฟใหม่หลังแสดงผล ให้ได้ขนาดที่ถูกต้อง
     });
   }
 
   $('loginForm').addEventListener('submit', function (e) { e.preventDefault(); login($('pw').value, false); });
-  $('logoutBtn').addEventListener('click', function () { store('svpw', null); location.reload(); });
+  $('logoutBtn').addEventListener('click', function () { forgetAll(); location.reload(); });
   $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('.tab'); if (!b) return;
     state.tab = b.getAttribute('data-tab'); render();
@@ -873,8 +978,10 @@
     $('loginErr').textContent = 'ยังไม่ได้ตั้งค่า API_URL ในไฟล์ config.js';
     $('loginBtn').disabled = true;
   } else {
-    var saved = load('svpw');
-    if (saved) login(saved, true);
+    var rememberedPw = remembered();
+    var saved = rememberedPw || load('svpw');
+    if (rememberedPw) $('rememberPw').checked = true;
+    if (saved) { $('pw').value = saved; login(saved, true); }
   }
 </script>
 </body>
