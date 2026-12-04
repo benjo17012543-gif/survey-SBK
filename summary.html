@@ -59,18 +59,10 @@
   .btn:disabled{opacity:.6;cursor:wait}
   .btn.icon{padding:5px 8px;font-weight:500}
 
-  .datebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .datebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
   .datebar input[type=date]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
   .datebar .thday{font-weight:700;font-size:1.1rem;margin-left:4px}
   .datebar .sp{flex:1}
-  .strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin-bottom:6px}
-  .day{flex:none;min-width:58px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 4px;text-align:center;line-height:1.2;color:var(--text2)}
-  .day b{display:block;font-size:1.05rem;color:var(--text)}
-  .day small{display:block;font-size:.72rem}
-  .day .n{display:inline-block;margin-top:3px;font-size:.75rem;border-radius:999px;padding:0 7px;background:#eef0f4}
-  .day .n.has{background:#e3eefc;color:#1c5fae;font-weight:700}
-  .day.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(67,56,202,.18)}
-  .day.on b{color:var(--accent)}
 
   .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
   .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
@@ -170,7 +162,6 @@
       <button class="btn" id="refreshBtn" type="button">⟳ โหลดใหม่</button>
       <button class="btn primary" id="addBtn" type="button">➕ เพิ่มข้อมูล</button>
     </div>
-    <div class="strip" id="strip"></div>
     <div id="content"><div class="loading">กำลังโหลดข้อมูล...</div></div>
   </main>
 </div>
@@ -257,18 +248,6 @@
   function renderDateBar() {
     $('dateInp').value = state.date;
     $('thDay').textContent = thDate(state.date) + (state.date === today() ? ' (วันนี้)' : '');
-    // แถบ 14 วัน (สิ้นสุดที่วันที่เลือก หรือวันนี้ถ้าเลือกวันในช่วงนี้)
-    var end = state.date > addDays(today(), -7) ? (state.date > today() ? state.date : today()) : addDays(state.date, 6);
-    var days = [];
-    for (var i = 13; i >= 0; i--) days.push(addDays(end, -i));
-    $('strip').innerHTML = days.map(function (d) {
-      var dt = parseYmd(d), n = state.dayCounts[d] || 0;
-      return '<button class="day' + (d === state.date ? ' on' : '') + '" type="button" data-d="' + d + '" title="' + esc(thDate(d)) + '">' +
-        '<small>' + TH_DAYS_S[dt.getDay()] + '</small><b>' + dt.getDate() + '</b><small>' + TH_MONTHS[dt.getMonth()] + '</small>' +
-        '<span class="n' + (n ? ' has' : '') + '">' + n + '</span></button>';
-    }).join('');
-    var on = $('strip').querySelector('.day.on');
-    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   function renderDay() {
@@ -417,7 +396,6 @@
   $('prevDay').addEventListener('click', function () { goDate(addDays(state.date, -1)); });
   $('nextDay').addEventListener('click', function () { goDate(addDays(state.date, 1)); });
   $('todayBtn').addEventListener('click', function () { goDate(today()); });
-  $('strip').addEventListener('click', function (e) { var b = e.target.closest('.day'); if (b) goDate(b.getAttribute('data-d')); });
   $('refreshBtn').addEventListener('click', function () { fetchDay(); });
   $('addBtn').addEventListener('click', function () { if (state.day) editRow(null); });
   $('content').addEventListener('click', function (e) {
