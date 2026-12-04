@@ -29,7 +29,7 @@ var SPREADSHEET_NAME = 'Survey Responses - แบบสอบถามควา�
  * (ID คือส่วนกลางของลิงก์ https://docs.google.com/spreadsheets/d/<ID>/edit)
  * ถ้าเว้นว่างไว้ ระบบจะสร้างชีทใหม่ให้อัตโนมัติเมื่อรัน setup()
  */
-var SPREADSHEET_ID = '';
+var SPREADSHEET_ID = 'https://script.google.com/macros/s/AKfycbyt1A87u5NVsKg1Pu0DglSzYzk_RBMcPCfZjDlkr-YkRHTJV_vAvaRJToI-lLgHl7A/exec';
 
 /**
  * รหัสผ่านเข้าหน้า Admin Dashboard
@@ -37,7 +37,7 @@ var SPREADSHEET_ID = '';
  * ⚠️ ไฟล์นี้อยู่บน GitHub ที่คนอื่นเห็นได้: อย่าใส่รหัสจริงที่นี่แล้ว commit ขึ้นไป
  * ถ้าไม่ได้ตั้งไว้ทั้งสองที่ ระบบจะไม่ยอมให้เข้า Dashboard
  */
-var ADMIN_PASSWORD = '';
+var ADMIN_PASSWORD = 'sbk1234';
 
 /* ---------- คำถามที่ใช้ซ้ำ ---------- */
 var Q_LOCATION = { id: 'location', label: 'จุดสอบถาม', type: 'text', required: true };
