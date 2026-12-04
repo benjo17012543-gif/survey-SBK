@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dashboard | แบบสอบถามความพึงพอใจ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f5f8; --surface:#ffffff; --text:#191919; --text2:#5f6270; --line:#e4e6ec; --grid:#eef0f3;
+    --accent:#4338ca; --pos:#257de0; --neg:#ec4647; --neutral:#b8bcc6;
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+    --up:#0a7d2c; --down:#c4320a; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Sarabun',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.5}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  .hidden{display:none!important}
+  a{color:var(--accent)}
+
+  /* Login */
+  .login{min-height:100vh;display:grid;place-items:center;padding:20px}
+  .login .box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:32px 28px;width:100%;max-width:380px;text-align:center}
+  .login h1{font-size:1.35rem;margin:0 0 4px}
+  .login p{color:var(--text2);margin:0 0 20px}
+  .login input{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;outline:none;margin-bottom:12px}
+  .login input:focus{border-color:var(--accent)}
+  .msg-err{color:#b42318;font-size:.9rem;min-height:1.3em;margin-bottom:6px}
+
+  /* Layout */
+  header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .top-in{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .top h1{font-size:1.15rem;margin:0;font-weight:700}
+  .top .meta{color:var(--text2);font-size:.85rem}
+  .top .sp{flex:1}
+  .tabs{max-width:1280px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+  .tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;color:var(--text2);white-space:nowrap;font-weight:500}
+  .tab.active{color:var(--text);border-bottom-color:var(--accent);font-weight:700}
+  main{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
+  .filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:16px}
+  .filters label{display:flex;flex-direction:column;font-size:.8rem;color:var(--text2);gap:3px}
+  .filters select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:150px}
+  .btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600;color:var(--text);display:inline-flex;gap:6px;align-items:center}
+  .btn:hover{border-color:#c5c8d2}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .filters .sp{flex:1}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+  .kpi .l{color:var(--text2);font-size:.85rem}
+  .kpi .v{font-size:2rem;font-weight:700;line-height:1.2;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+  .kpi .d{font-size:.85rem;color:var(--text2)}
+  .up{color:var(--up)} .down{color:var(--down)}
+
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:12px;margin-bottom:12px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px;break-inside:avoid}
+  .grid2 .panel{margin-bottom:0}
+  .panel h3{margin:0 0 2px;font-size:1rem}
+  .panel .sub{color:var(--text2);font-size:.85rem;margin:0 0 12px}
+  .chart{position:relative;height:260px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--text2);margin:0 0 8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+  .legend b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+
+  .tbl-wrap{overflow:auto;max-height:460px}
+  table{border-collapse:collapse;width:100%;font-size:.9rem}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f8f9fb;font-weight:600;color:var(--text2);position:sticky;top:0;white-space:nowrap}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;background:#eef0f4;font-size:.8rem;color:var(--text2)}
+  .search{padding:7px 10px;border:1px solid var(--line);border-radius:8px;min-width:220px}
+  .empty{text-align:center;color:var(--text2);padding:60px 20px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius)}
+  .loading{text-align:center;color:var(--text2);padding:80px 20px}
+  .print-head{display:none}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#191919;color:#fff;padding:10px 18px;border-radius:10px;font-size:.9rem;z-index:20}
+
+  @media (max-width:560px){ .grid2{grid-template-columns:1fr} .kpi .v{font-size:1.6rem} }
+  @media print{
+    @page{size:A4;margin:12mm}
+    body{background:#fff;font-size:12px}
+    header.top,.tabs,.filters,.noprint,.toast{display:none!important}
+    main{padding:0;max-width:none}
+    .print-head{display:block;margin-bottom:12px;border-bottom:2px solid #191919;padding-bottom:8px}
+    .print-head h1{margin:0;font-size:18px}
+    .print-head p{margin:2px 0 0;color:#555}
+    .panel,.kpi{border-color:#ccc}
+    .grid2{grid-template-columns:1fr 1fr}
+    .tbl-wrap{max-height:none;overflow:visible}
+    th{position:static}
+    .chart{height:220px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= Login ================= -->
+<div id="loginView" class="login">
+  <form class="box" id="loginForm">
+    <h1>📊 Dashboard ผู้ดูแลระบบ</h1>
+    <p class="appTitle">แบบสอบถามความพึงพอใจ</p>
+    <input type="password" id="pw" placeholder="รหัสผ่าน" autocomplete="current-password" required>
+    <div class="msg-err" id="loginErr"></div>
+    <button class="btn primary" style="width:100%;justify-content:center;padding:11px" id="loginBtn">เข้าสู่ระบบ</button>
+  </form>
+</div>
+
+<!-- ================= Dashboard ================= -->
+<div id="appView" class="hidden">
+  <header class="top">
+    <div class="top-in">
+      <h1>📊 Dashboard <span class="appTitle">แบบสอบถามความพึงพอใจ</span></h1>
+      <span class="meta" id="updatedAt"></span>
+      <span class="sp"></span>
+      <a id="sheetLink" class="meta" href="#" target="_blank" rel="noopener">เปิด Google Sheet ↗</a>
+      <button class="btn" id="logoutBtn" type="button">ออกจากระบบ</button>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </header>
+
+  <main>
+    <div class="filters">
+      <label>ตั้งแต่เดือน<select id="fromM"></select></label>
+      <label>ถึงเดือน<select id="toM"></select></label>
+      <button class="btn" id="refreshBtn" type="button">⟳ โหลดข้อมูลใหม่</button>
+      <span class="sp"></span>
+      <button class="btn" id="xlsxBtn" type="button">⬇ Excel</button>
+      <button class="btn" id="csvBtn" type="button">⬇ CSV</button>
+      <button class="btn" id="pdfBtn" type="button">🖨 PDF</button>
+    </div>
+    <div class="print-head" id="printHead"></div>
+    <div id="content"><div class="loading">กำลังโหลดข้อมูล...</div></div>
+  </main>
+</div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+  var SURVEYS = [];   // โหลดมาพร้อมข้อมูลจาก Apps Script (Config.gs)
+  var TH_MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  var TH_MONTHS_FULL = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+
+  var css = getComputedStyle(document.documentElement);
+  var C = function (n) { return css.getPropertyValue(n).trim(); };
+  var SERIES = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'].map(C);
+
+  var state = { pw: '', payload: null, tab: 'overview', from: '', to: '', months: [] };
+  var charts = [];
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ================= Utils ================= */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function fmtMonth(m) { var p = m.split('-'); return TH_MONTHS[+p[1] - 1] + ' ' + String(+p[0] + 543).slice(-2); }
+  function fmtMonthFull(m) { var p = m.split('-'); return TH_MONTHS_FULL[+p[1] - 1] + ' ' + (+p[0] + 543); }
+  function pct(a, b) { return b ? Math.round(a / b * 1000) / 10 : null; }
+  function pctStr(v) { return v == null ? '–' : v.toFixed(1) + '%'; }
+  function nextMonth(m) { var p = m.split('-'); var y = +p[0], mo = +p[1] + 1; if (mo > 12) { mo = 1; y++; } return y + '-' + (mo < 10 ? '0' : '') + mo; }
+  function monthsBetween(a, b) { var out = []; if (!a || !b || a > b) return out; for (var m = a; m <= b; m = nextMonth(m)) out.push(m); return out; }
+  function thisMonth() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function surveyById(id) { return SURVEYS.filter(function (s) { return s.id === id; })[0]; }
+  function qShort(q) { return q.short || q.label; }
+  function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
+  function store(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+
+  /** สีของตัวเลือก: เชิงบวก=น้ำเงิน, เชิงลบ=แดง, กลาง=เทา; คำถามไม่มีขั้ว=สีหมวดตามลำดับ */
+  function optionColors(q) {
+    if (!q.positive) return q.options.map(function (_, i) { return SERIES[i % SERIES.length]; });
+    var neg = q.options.filter(function (o) { return q.positive.indexOf(o) < 0; });
+    return q.options.map(function (o) {
+      if (q.positive.indexOf(o) >= 0) return C('--pos');
+      return neg.length > 1 && o !== neg[neg.length - 1] ? C('--neutral') : C('--neg');
+    });
+  }
+
+  function rowsInRange(surveyId) {
+    return (state.payload.data[surveyId] || []).filter(function (r) { return r.m >= state.from && r.m <= state.to; });
+  }
+
+  /* ================= Stats ================= */
+  function computeStats(s, rows) {
+    var months = monthsBetween(state.from, state.to);
+    var idx = {}; s.questions.forEach(function (q, i) { idx[q.id] = i; });
+    var radios = s.questions.filter(function (q) { return q.type === 'radio'; });
+    var rated = radios.filter(function (q) { return q.positive; });
+    var commentsQ = s.questions.filter(function (q) { return q.comment; });
+
+    var byMonth = {};
+    months.forEach(function (m) {
+      byMonth[m] = { n: 0, pos: 0, ans: 0, q: {} };
+      radios.forEach(function (q) { byMonth[m].q[q.id] = { counts: {}, pos: 0, ans: 0 }; });
+    });
+    var total = { n: rows.length, pos: 0, ans: 0, q: {} };
+    radios.forEach(function (q) { total.q[q.id] = { counts: {}, pos: 0, ans: 0 }; q.options.forEach(function (o) { total.q[q.id].counts[o] = 0; }); });
+    var locs = {}, comments = [];
+
+    rows.forEach(function (r) {
+      var bm = byMonth[r.m]; if (!bm) return;
+      bm.n++;
+      var loc = (idx.location != null ? r.a[idx.location] : '').trim() || '(ไม่ระบุ)';
+      var L = locs[loc] || (locs[loc] = { n: 0, pos: 0, ans: 0 });
+      L.n++;
+      radios.forEach(function (q) {
+        var v = r.a[idx[q.id]]; if (!v) return;
+        [bm.q[q.id], total.q[q.id]].forEach(function (o) { o.counts[v] = (o.counts[v] || 0) + 1; o.ans++; });
+        if (q.positive) {
+          var p = q.positive.indexOf(v) >= 0 ? 1 : 0;
+          bm.q[q.id].pos += p; total.q[q.id].pos += p;
+          bm.pos += p; bm.ans++; total.pos += p; total.ans++; L.pos += p; L.ans++;
+        }
+      });
+      commentsQ.forEach(function (q) {
+        var v = (r.a[idx[q.id]] || '').trim();
+        if (v) comments.push({ t: r.t, loc: loc, q: q, text: v });
+      });
+    });
+    comments.sort(function (a, b) { return a.t < b.t ? 1 : -1; });
+    var locList = Object.keys(locs).map(function (k) { return { name: k, n: locs[k].n, sat: pct(locs[k].pos, locs[k].ans) }; })
+      .sort(function (a, b) { return b.n - a.n; });
+    return { months: months, byMonth: byMonth, total: total, radios: radios, rated: rated, locs: locList, comments: comments };
+  }
+
+  /* ================= Charts ================= */
+  function destroyCharts() { charts.forEach(function (c) { c.destroy(); }); charts = []; }
+
+  Chart.defaults.font.family = "'Sarabun', system-ui, sans-serif";
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = '#5f6270';
+  Chart.defaults.plugins.tooltip.backgroundColor = '#191919';
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.titleFont = { weight: '600' };
+
+  function baseScales(opts) {
+    opts = opts || {};
+    var y = { beginAtZero: true, grid: { color: C('--grid') }, border: { display: false }, ticks: { precision: 0 } };
+    if (opts.percent) { y.max = 100; y.ticks = { callback: function (v) { return v + '%'; }, stepSize: 25 }; }
+    return {
+      x: { stacked: !!opts.stacked, grid: { display: false }, border: { color: C('--line') } },
+      y: Object.assign(y, { stacked: !!opts.stacked })
+    };
+  }
+
+  function makeChart(id, cfg) {
+    var el = $(id); if (!el) return;
+    cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+      interaction: { mode: 'index', intersect: false } }, cfg.options || {});
+    charts.push(new Chart(el, cfg));
+  }
+
+  function barDataset(label, data, color, stacked) {
+    return { label: label, data: data, backgroundColor: color, borderColor: C('--surface'), borderWidth: stacked ? { top: 2 } : 0,
+      borderSkipped: 'bottom', borderRadius: stacked ? 0 : 4, maxBarThickness: 36, categoryPercentage: .7, barPercentage: .9 };
+  }
+
+  function lineDataset(label, data, color) {
+    return { label: label, data: data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 4,
+      pointHoverRadius: 6, pointBorderColor: C('--surface'), pointBorderWidth: 2, tension: 0, spanGaps: true };
+  }
+
+  function legendHtml(items) {
+    return '<div class="legend">' + items.map(function (it) {
+      return '<span><i style="background:' + it.color + '"></i>' + esc(it.label) + (it.value != null ? ' <b>' + esc(it.value) + '</b>' : '') + '</span>';
+    }).join('') + '</div>';
+  }
+
+  /* ================= Render ================= */
+  function renderTabs() {
+    var tabs = [{ id: 'overview', label: '🏠 ภาพรวมทุกชุด' }].concat(SURVEYS.map(function (s) { return { id: s.id, label: s.icon + ' ' + s.short }; }));
+    $('tabs').innerHTML = tabs.map(function (t) {
+      return '<button class="tab' + (t.id === state.tab ? ' active' : '') + '" data-tab="' + t.id + '">' + esc(t.label) + '</button>';
+    }).join('');
+  }
+
+  function renderFilters() {
+    var opts = state.months.slice().reverse().map(function (m) { return '<option value="' + m + '">' + fmtMonthFull(m) + '</option>'; }).join('');
+    $('fromM').innerHTML = opts; $('toM').innerHTML = opts;
+    $('fromM').value = state.from; $('toM').value = state.to;
+  }
+
+  function render() {
+    destroyCharts();
+    renderTabs();
+    var range = state.from === state.to ? fmtMonthFull(state.from) : fmtMonthFull(state.from) + ' – ' + fmtMonthFull(state.to);
+    var title = state.tab === 'overview' ? 'ภาพรวมแบบสอบถามทุกชุด' : surveyById(state.tab).title;
+    $('printHead').innerHTML = '<h1>' + esc(title) + '</h1><p>ช่วงข้อมูล: ' + esc(range) + ' · พิมพ์เมื่อ ' + esc(new Date().toLocaleString('th-TH')) + '</p>';
+    if (state.tab === 'overview') renderOverview(); else renderSurvey(surveyById(state.tab));
+  }
+
+  function deltaHtml(cur, prev, unit) {
+    if (cur == null || prev == null) return '';
+    var d = Math.round((cur - prev) * 10) / 10;
+    if (d === 0) return ' · เท่าเดิม';
+    return ' · <span class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲ +' : '▼ ') + d + unit + '</span>';
+  }
+
+  function renderOverview() {
+    var months = monthsBetween(state.from, state.to);
+    var stats = SURVEYS.map(function (s) { return { s: s, st: computeStats(s, rowsInRange(s.id)) }; });
+    var totalN = stats.reduce(function (a, x) { return a + x.st.total.n; }, 0);
+    var pos = stats.reduce(function (a, x) { return a + x.st.total.pos; }, 0);
+    var ans = stats.reduce(function (a, x) { return a + x.st.total.ans; }, 0);
+    var last = state.to, prev = months.length > 1 ? months[months.length - 2] : null;
+    var lastN = stats.reduce(function (a, x) { return a + x.st.byMonth[last].n; }, 0);
+    var prevN = prev ? stats.reduce(function (a, x) { return a + x.st.byMonth[prev].n; }, 0) : null;
+    var satM = function (m) { var p = 0, a = 0; stats.forEach(function (x) { p += x.st.byMonth[m].pos; a += x.st.byMonth[m].ans; }); return pct(p, a); };
+
+    var h = '';
+    h += '<div class="kpis">' +
+      kpi('ผู้ตอบทั้งหมด (ช่วงที่เลือก)', totalN.toLocaleString(), months.length + ' เดือน') +
+      kpi('ความพึงพอใจเฉลี่ย', pctStr(pct(pos, ans)), 'จากคำถามประเมิน ' + ans.toLocaleString() + ' คำตอบ') +
+      kpi('ผู้ตอบ ' + fmtMonthFull(last), lastN.toLocaleString(), prev ? 'เดือนก่อน ' + prevN + deltaHtml(lastN, prevN, '') : '') +
+      kpi('ความพึงพอใจ ' + fmtMonthFull(last), pctStr(satM(last)), prev ? 'เดือนก่อน ' + pctStr(satM(prev)) + deltaHtml(satM(last), satM(prev), ' จุด') : '') +
+      '</div>';
+
+    h += '<div class="grid2">' +
+      '<div class="panel"><h3>จำนวนผู้ตอบรายเดือน แยกตามชุด</h3><p class="sub">จำนวนคำตอบ (ราย)</p>' +
+      legendHtml(SURVEYS.map(function (s, i) { return { color: SERIES[i], label: s.short }; })) +
+      '<div class="chart"><canvas id="ovCount"></canvas></div></div>' +
+      '<div class="panel"><h3>% ความพึงพอใจรายเดือน แยกตามชุด</h3><p class="sub">สัดส่วนคำตอบเชิงบวกในคำถามประเมิน</p>' +
+      legendHtml(stats.filter(function (x) { return x.st.rated.length; }).map(function (x) { return { color: SERIES[SURVEYS.indexOf(x.s)], label: x.s.short }; })) +
+      '<div class="chart"><canvas id="ovSat"></canvas></div></div></div>';
+
+    // ตารางสรุป
+    h += '<div class="panel"><h3>ตารางสรุปรายเดือน</h3><p class="sub">จำนวนผู้ตอบ (% ความพึงพอใจ)</p><div class="tbl-wrap"><table><thead><tr><th>แบบสอบถาม</th>' +
+      months.map(function (m) { return '<th class="num">' + fmtMonth(m) + '</th>'; }).join('') + '<th class="num">รวม</th></tr></thead><tbody>' +
+      stats.map(function (x) {
+        return '<tr><td>' + esc(x.s.icon + ' ' + x.s.short) + '</td>' + months.map(function (m) {
+          var b = x.st.byMonth[m];
+          return '<td class="num">' + b.n + (x.st.rated.length && b.ans ? ' <span class="pill">' + pctStr(pct(b.pos, b.ans)) + '</span>' : '') + '</td>';
+        }).join('') + '<td class="num"><b>' + x.st.total.n + '</b>' + (x.st.rated.length && x.st.total.ans ? ' <span class="pill">' + pctStr(pct(x.st.total.pos, x.st.total.ans)) + '</span>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+
+    $('content').innerHTML = h;
+    var labels = months.map(fmtMonth);
+    makeChart('ovCount', { type: 'bar', data: { labels: labels, datasets: stats.map(function (x, i) {
+      return barDataset(x.s.short, months.map(function (m) { return x.st.byMonth[m].n; }), SERIES[i], true);
+    }) }, options: { scales: baseScales({ stacked: true }), plugins: { legend: { display: false } } } });
+    makeChart('ovSat', { type: 'line', data: { labels: labels, datasets: stats.filter(function (x) { return x.st.rated.length; }).map(function (x) {
+      return lineDataset(x.s.short, months.map(function (m) { return pct(x.st.byMonth[m].pos, x.st.byMonth[m].ans); }), SERIES[SURVEYS.indexOf(x.s)]);
+    }) }, options: { scales: baseScales({ percent: true }), plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + pctStr(c.parsed.y); } } } } } });
+  }
+
+  function kpi(label, value, sub) {
+    return '<div class="kpi"><div class="l">' + esc(label) + '</div><div class="v">' + value + '</div><div class="d">' + (sub || '') + '</div></div>';
+  }
+
+  function renderSurvey(s) {
+    var rows = rowsInRange(s.id);
+    var st = computeStats(s, rows);
+    var months = st.months, last = state.to, prev = months.length > 1 ? months[months.length - 2] : null;
+    var bl = st.byMonth[last], bp = prev ? st.byMonth[prev] : null;
+    var h = '';
+
+    if (!rows.length) {
+      $('content').innerHTML = '<div class="empty">ยังไม่มีคำตอบของ "' + esc(s.title) + '" ในช่วงเดือนที่เลือก</div>';
+      return;
+    }
+
+    // KPI
+    var firstGroup = st.radios.filter(function (q) { return !q.positive; })[0];
+    var groupTxt = '';
+    if (firstGroup) {
+      var tq = st.total.q[firstGroup.id];
+      groupTxt = firstGroup.options.map(function (o) { return o + ' ' + pctStr(pct(tq.counts[o] || 0, tq.ans)); }).join(' / ');
+    }
+    h += '<div class="kpis">' +
+      kpi('ผู้ตอบ (ช่วงที่เลือก)', st.total.n.toLocaleString(), 'เดือน' + fmtMonthFull(last) + ' ' + bl.n + (bp ? deltaHtml(bl.n, bp.n, '') : '')) +
+      (st.rated.length ? kpi('ความพึงพอใจเฉลี่ย', pctStr(pct(st.total.pos, st.total.ans)),
+        'เดือนล่าสุด ' + pctStr(pct(bl.pos, bl.ans)) + (bp ? deltaHtml(pct(bl.pos, bl.ans), pct(bp.pos, bp.ans), ' จุด') : '')) : '') +
+      (firstGroup ? kpi(qShort(firstGroup), '<span style="font-size:1.15rem">' + esc(groupTxt) + '</span>', 'จาก ' + st.total.q[firstGroup.id].ans + ' คำตอบ') : '') +
+      kpi('ความคิดเห็น/ข้อเสนอแนะ', st.comments.length.toLocaleString(), 'ข้อความที่ผู้ตอบเขียน') +
+      '</div>';
+
+    // แนวโน้ม
+    h += '<div class="grid2"><div class="panel"><h3>จำนวนผู้ตอบรายเดือน</h3><p class="sub">ราย</p><div class="chart"><canvas id="cCount"></canvas></div></div>';
+    if (st.rated.length) {
+      h += '<div class="panel"><h3>% ความพึงพอใจรายเดือน แยกตามหัวข้อ</h3><p class="sub">สัดส่วนคำตอบเชิงบวก</p>' +
+        (st.rated.length > 1 ? legendHtml(st.rated.map(function (q, i) { return { color: SERIES[i], label: qShort(q) }; })) : '') +
+        '<div class="chart"><canvas id="cSat"></canvas></div></div>';
+    }
+    h += '</div>';
+
+    // แต่ละคำถามแบบเลือกตอบ
+    h += '<div class="grid2">' + st.radios.map(function (q, i) {
+      var tq = st.total.q[q.id], cols = optionColors(q);
+      return '<div class="panel"><h3>' + esc(q.label) + '</h3><p class="sub">จำนวนคำตอบรายเดือน · ตอบทั้งหมด ' + tq.ans + '</p>' +
+        legendHtml(q.options.map(function (o, k) { return { color: cols[k], label: o, value: (tq.counts[o] || 0) + ' (' + pctStr(pct(tq.counts[o] || 0, tq.ans)) + ')' }; })) +
+        '<div class="chart" style="height:220px"><canvas id="cQ' + i + '"></canvas></div></div>';
+    }).join('') + '</div>';
+
+    // ตารางสรุปรายเดือน
+    h += '<div class="panel"><h3>ตารางสรุปรายเดือน</h3><p class="sub">' + (st.rated.length ? '% คำตอบเชิงบวกของแต่ละหัวข้อ' : 'จำนวนคำตอบแต่ละตัวเลือก') + '</p><div class="tbl-wrap">' + monthTableHtml(s, st) + '</div></div>';
+
+    // ตามจุด + ความคิดเห็น
+    h += '<div class="grid2"><div class="panel"><h3>สรุปตามจุดสอบถาม</h3><p class="sub">' + st.locs.length + ' จุด</p><div class="tbl-wrap"><table><thead><tr><th>จุดสอบถาม</th><th class="num">ผู้ตอบ</th>' +
+      (st.rated.length ? '<th class="num">% พึงพอใจ</th>' : '') + '</tr></thead><tbody>' +
+      st.locs.map(function (l) { return '<tr><td>' + esc(l.name) + '</td><td class="num">' + l.n + '</td>' + (st.rated.length ? '<td class="num">' + pctStr(l.sat) + '</td>' : '') + '</tr>'; }).join('') +
+      '</tbody></table></div></div>';
+    h += '<div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:start"><div><h3>ความคิดเห็น / เหตุผล</h3><p class="sub" id="cmtCount"></p></div>' +
+      '<input class="search noprint" id="cmtSearch" placeholder="ค้นหาความคิดเห็น..."></div><div class="tbl-wrap" id="cmtTable"></div></div></div>';
+
+    $('content').innerHTML = h;
+    state.comments = st.comments;
+    renderComments('');
+    $('cmtSearch').addEventListener('input', function (e) { renderComments(e.target.value); });
+
+    var labels = months.map(fmtMonth);
+    makeChart('cCount', { type: 'bar', data: { labels: labels, datasets: [barDataset('ผู้ตอบ', months.map(function (m) { return st.byMonth[m].n; }), s.color || SERIES[0])] },
+      options: { scales: baseScales(), plugins: { legend: { display: false } } } });
+    if (st.rated.length) {
+      makeChart('cSat', { type: 'line', data: { labels: labels, datasets: st.rated.map(function (q, i) {
+        return lineDataset(qShort(q), months.map(function (m) { var o = st.byMonth[m].q[q.id]; return pct(o.pos, o.ans); }), SERIES[i]);
+      }) }, options: { scales: baseScales({ percent: true }), plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + pctStr(c.parsed.y); } } } } } });
+    }
+    st.radios.forEach(function (q, i) {
+      var cols = optionColors(q);
+      makeChart('cQ' + i, { type: 'bar', data: { labels: labels, datasets: q.options.map(function (o, k) {
+        return barDataset(o, months.map(function (m) { return st.byMonth[m].q[q.id].counts[o] || 0; }), cols[k], true);
+      }) }, options: { scales: baseScales({ stacked: true }), plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: function (c) {
+          var tot = st.byMonth[months[c.dataIndex]].q[q.id].ans;
+          return c.dataset.label + ': ' + c.parsed.y + ' (' + pctStr(pct(c.parsed.y, tot)) + ')';
+        } } } } } });
+    });
+  }
+
+  function monthTableHtml(s, st) {
+    var cols = [];
+    if (st.rated.length) {
+      st.rated.forEach(function (q) { cols.push({ h: qShort(q), f: function (b) { var o = b.q[q.id]; return pctStr(pct(o.pos, o.ans)); } }); });
+      cols.push({ h: 'รวม', f: function (b) { return '<b>' + pctStr(pct(b.pos, b.ans)) + '</b>'; } });
+    } else {
+      st.radios.forEach(function (q) { q.options.forEach(function (o) { cols.push({ h: o, f: function (b) { return b.q[q.id].counts[o] || 0; } }); }); });
+    }
+    var body = st.months.slice().reverse().map(function (m) {
+      var b = st.byMonth[m];
+      return '<tr><td>' + fmtMonthFull(m) + '</td><td class="num">' + b.n + '</td>' + cols.map(function (c) { return '<td class="num">' + (b.n ? c.f(b) : '–') + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    var tot = '<tr style="background:#f8f9fb"><td><b>รวมช่วงที่เลือก</b></td><td class="num"><b>' + st.total.n + '</b></td>' + cols.map(function (c) { return '<td class="num">' + c.f(st.total) + '</td>'; }).join('') + '</tr>';
+    return '<table><thead><tr><th>เดือน</th><th class="num">ผู้ตอบ</th>' + cols.map(function (c) { return '<th class="num">' + esc(c.h) + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + body + tot + '</tbody></table>';
+  }
+
+  var COMMENT_LIMIT = 200;
+  function renderComments(term) {
+    term = term.trim().toLowerCase();
+    var list = state.comments.filter(function (c) {
+      return !term || (c.text + ' ' + c.loc + ' ' + c.q.label).toLowerCase().indexOf(term) >= 0;
+    });
+    $('cmtCount').textContent = list.length + ' ข้อความ' + (list.length > COMMENT_LIMIT ? ' (แสดงล่าสุด ' + COMMENT_LIMIT + ')' : '');
+    $('cmtTable').innerHTML = list.length ? '<table><thead><tr><th>วันที่</th><th>จุด</th><th>หัวข้อ</th><th>ความคิดเห็น</th></tr></thead><tbody>' +
+      list.slice(0, COMMENT_LIMIT).map(function (c) {
+        var prevQ = commentContext(c.q);
+        return '<tr><td style="white-space:nowrap">' + esc(c.t.slice(0, 10)) + '</td><td>' + esc(c.loc) + '</td><td><span class="pill">' + esc(prevQ) + '</span></td><td>' + esc(c.text) + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="sub">ไม่มีความคิดเห็น</p>';
+  }
+
+  /** ช่อง "เพราะอะไร" ให้แสดงชื่อคำถามก่อนหน้าแทน เพื่อให้รู้ว่าเหตุผลของข้อไหน */
+  function commentContext(q) {
+    var s = surveyById(state.tab), i = s.questions.indexOf(q);
+    if (/^เพราะ/.test(q.label) && i > 0) return 'เหตุผล: ' + qShort(s.questions[i - 1]);
+    return qShort(q);
+  }
+
+  /* ================= Export ================= */
+  function fileBase() { return (state.tab === 'overview' ? 'overview' : state.tab) + '_' + state.from + '_to_' + state.to; }
+
+  function rawSheet(s) {
+    var head = ['วันเวลาที่ตอบ', 'เดือน'].concat(s.questions.map(function (q) { return q.label; }));
+    return [head].concat(rowsInRange(s.id).map(function (r) { return [r.t, r.m].concat(r.a); }));
+  }
+
+  function monthSheet(s, st) {
+    if (st.rated.length) {
+      var head = ['เดือน', 'ผู้ตอบ'].concat(st.rated.map(function (q) { return '% ' + qShort(q); })).concat(['% ความพึงพอใจรวม']);
+      var line = function (label, b) { return [label, b.n].concat(st.rated.map(function (q) { return pct(b.q[q.id].pos, b.q[q.id].ans); })).concat([pct(b.pos, b.ans)]); };
+      return [head].concat(st.months.map(function (m) { return line(fmtMonthFull(m), st.byMonth[m]); })).concat([line('รวม', st.total)]);
+    }
+    var cols = []; st.radios.forEach(function (q) { q.options.forEach(function (o) { cols.push([q, o]); }); });
+    var head2 = ['เดือน', 'ผู้ตอบ'].concat(cols.map(function (c) { return qShort(c[0]) + ': ' + c[1]; }));
+    var line2 = function (label, b) { return [label, b.n].concat(cols.map(function (c) { return b.q[c[0].id].counts[c[1]] || 0; })); };
+    return [head2].concat(st.months.map(function (m) { return line2(fmtMonthFull(m), st.byMonth[m]); })).concat([line2('รวม', st.total)]);
+  }
+
+  function questionSheet(st) {
+    var out = [['คำถาม', 'ตัวเลือก', 'จำนวน', '%']];
+    st.radios.forEach(function (q) {
+      var t = st.total.q[q.id];
+      q.options.forEach(function (o) { out.push([q.label, o, t.counts[o] || 0, pct(t.counts[o] || 0, t.ans)]); });
+    });
+    return out;
+  }
+
+  function overviewSheet() {
+    var months = monthsBetween(state.from, state.to);
+    var head = ['แบบสอบถาม', 'ตัวชี้วัด'].concat(months.map(fmtMonthFull)).concat(['รวม']);
+    var out = [head];
+    SURVEYS.forEach(function (s) {
+      var st = computeStats(s, rowsInRange(s.id));
+      out.push([s.short, 'ผู้ตอบ'].concat(months.map(function (m) { return st.byMonth[m].n; })).concat([st.total.n]));
+      if (st.rated.length) out.push([s.short, '% ความพึงพอใจ'].concat(months.map(function (m) { var b = st.byMonth[m]; return pct(b.pos, b.ans); })).concat([pct(st.total.pos, st.total.ans)]));
+    });
+    return out;
+  }
+
+  function sheetName(n) { return n.replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31); }
+
+  function addSheet(wb, name, aoa) {
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = (aoa[0] || []).map(function (_, i) {
+      var w = aoa.reduce(function (mx, r) { return Math.max(mx, String(r[i] == null ? '' : r[i]).length); }, 6);
+      return { wch: Math.min(w + 2, 60) };
+    });
+    XLSX.utils.book_append_sheet(wb, ws, sheetName(name));
+  }
+
+  function exportExcel() {
+    var wb = XLSX.utils.book_new();
+    if (state.tab === 'overview') {
+      addSheet(wb, 'สรุปภาพรวม', overviewSheet());
+      SURVEYS.forEach(function (s) { addSheet(wb, 'ข้อมูล-' + s.short, rawSheet(s)); });
+    } else {
+      var s = surveyById(state.tab), st = computeStats(s, rowsInRange(s.id));
+      addSheet(wb, 'สรุปรายเดือน', monthSheet(s, st));
+      addSheet(wb, 'สรุปรายคำถาม', questionSheet(st));
+      addSheet(wb, 'สรุปตามจุด', [['จุดสอบถาม', 'ผู้ตอบ', '% พึงพอใจ']].concat(st.locs.map(function (l) { return [l.name, l.n, l.sat]; })));
+      addSheet(wb, 'ข้อมูลดิบ', rawSheet(s));
+    }
+    XLSX.writeFile(wb, 'survey_' + fileBase() + '.xlsx');
+    toast('ดาวน์โหลด Excel แล้ว');
+  }
+
+  function exportCsv() {
+    var aoa = state.tab === 'overview' ? overviewSheet() : rawSheet(surveyById(state.tab));
+    var csv = aoa.map(function (r) {
+      return r.map(function (v) {
+        v = v == null ? '' : String(v);
+        if (/^[=+\-@]/.test(v)) v = "'" + v;
+        return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      }).join(',');
+    }).join('\r\n');
+    download(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), 'survey_' + fileBase() + '.csv');
+    toast('ดาวน์โหลด CSV แล้ว');
+  }
+
+  function download(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  function exportPdf() {
+    toast('เลือก "บันทึกเป็น PDF / Save as PDF" ในหน้าต่างพิมพ์');
+    setTimeout(function () { window.print(); }, 300);
+  }
+  window.addEventListener('beforeprint', function () { charts.forEach(function (c) { c.resize(); }); });
+  window.addEventListener('afterprint', function () { charts.forEach(function (c) { c.resize(); }); });
+
+  /* ================= Data / Auth ================= */
+  function fetchData(cb) {
+    $('refreshBtn').disabled = true;
+    SurveyAPI.data(state.pw)
+      .then(function (payload) {
+        $('refreshBtn').disabled = false;
+        state.payload = payload;
+        if (payload.surveys) SURVEYS = payload.surveys;
+        if (state.tab !== 'overview' && !surveyById(state.tab)) state.tab = 'overview';
+        $('updatedAt').textContent = 'ข้อมูล ณ ' + payload.generatedAt;
+        $('sheetLink').href = payload.sheetUrl;
+        var all = [];
+        Object.keys(payload.data).forEach(function (k) { payload.data[k].forEach(function (r) { all.push(r.m); }); });
+        all.sort();
+        var minM = all[0] || thisMonth(), maxM = all[all.length - 1] || thisMonth();
+        if (thisMonth() > maxM) maxM = thisMonth();
+        state.months = monthsBetween(minM, maxM);
+        var keep = state.from && state.months.indexOf(state.from) >= 0 && state.months.indexOf(state.to) >= 0;
+        if (!keep) {
+          state.to = maxM;
+          state.from = state.months[Math.max(0, state.months.length - 6)]; // ค่าเริ่มต้น: 6 เดือนล่าสุด
+        }
+        renderFilters();
+        render();
+        if (cb) cb(null);
+      })
+      .catch(function (err) {
+        $('refreshBtn').disabled = false;
+        if (cb) cb(err); else toast('โหลดข้อมูลไม่สำเร็จ: ' + err.message);
+      });
+  }
+
+  function login(pw, silent) {
+    state.pw = pw;
+    $('loginBtn').disabled = true;
+    $('loginErr').textContent = '';
+    fetchData(function (err) {
+      $('loginBtn').disabled = false;
+      if (err) {
+        store('svpw', null);
+        $('loginView').classList.remove('hidden'); $('appView').classList.add('hidden');
+        if (!silent) $('loginErr').textContent = err.message || 'เข้าสู่ระบบไม่สำเร็จ';
+        return;
+      }
+      store('svpw', pw);
+      $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
+      render(); // วาดกราฟใหม่หลังแสดงผล ให้ได้ขนาดที่ถูกต้อง
+    });
+  }
+
+  $('loginForm').addEventListener('submit', function (e) { e.preventDefault(); login($('pw').value, false); });
+  $('logoutBtn').addEventListener('click', function () { store('svpw', null); location.reload(); });
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab'); if (!b) return;
+    state.tab = b.getAttribute('data-tab'); render();
+  });
+  $('fromM').addEventListener('change', function () { state.from = this.value; if (state.from > state.to) { state.to = state.from; $('toM').value = state.to; } render(); });
+  $('toM').addEventListener('change', function () { state.to = this.value; if (state.to < state.from) { state.from = state.to; $('fromM').value = state.from; } render(); });
+  $('refreshBtn').addEventListener('click', function () { fetchData(); });
+  $('xlsxBtn').addEventListener('click', exportExcel);
+  $('csvBtn').addEventListener('click', exportCsv);
+  $('pdfBtn').addEventListener('click', exportPdf);
+
+  var APP_TITLE = (window.APP_CONFIG && APP_CONFIG.APP_TITLE) || 'แบบสอบถามความพึงพอใจ';
+  Array.prototype.forEach.call(document.querySelectorAll('.appTitle'), function (el) { el.textContent = APP_TITLE; });
+  document.title = 'Dashboard | ' + APP_TITLE;
+
+  if (!SurveyAPI.isConfigured()) {
+    $('loginErr').textContent = 'ยังไม่ได้ตั้งค่า API_URL ในไฟล์ config.js';
+    $('loginBtn').disabled = true;
+  } else {
+    var saved = load('svpw');
+    if (saved) login(saved, true);
+  }
+</script>
+</body>
+</html>

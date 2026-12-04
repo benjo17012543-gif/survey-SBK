@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบสอบถามความพึงพอใจ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --accent:#4f46e5; --bg:#f4f5fb; --card:#fff; --text:#1f2333; --muted:#6b7087;
+    --line:#e3e5ef; --danger:#d92d20; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:'Sarabun',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.55}
+  .wrap{max-width:720px;margin:0 auto;padding:20px 16px 56px}
+  .hidden{display:none!important}
+  button{font:inherit;cursor:pointer}
+
+  /* ---------- Home ---------- */
+  .hero{text-align:center;padding:24px 8px 18px}
+  .hero h1{font-size:1.7rem;margin:0 0 6px;font-weight:700}
+  .hero p{margin:0;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:18px}
+  .pick{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;
+    border-top:5px solid var(--c);transition:transform .12s, box-shadow .12s;min-height:132px}
+  .pick:hover,.pick:focus-visible{transform:translateY(-2px);box-shadow:0 8px 22px rgba(30,35,70,.10);outline:none}
+  .pick .ico{font-size:1.7rem;line-height:1;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;
+    background:color-mix(in srgb,var(--c) 12%,white)}
+  .pick .t{font-weight:600;font-size:1.05rem;color:var(--text)}
+  .pick .s{font-size:.85rem;color:var(--muted)}
+
+  /* ---------- Form ---------- */
+  .back{background:none;border:0;color:var(--muted);padding:6px 0;margin-bottom:8px;font-size:.95rem}
+  .back:hover{color:var(--text)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-bottom:12px}
+  .head{border-top:8px solid var(--accent)}
+  .head h2{margin:0 0 6px;font-size:1.45rem;line-height:1.35}
+  .req-note{color:var(--danger);font-size:.88rem;margin:8px 0 0}
+  .q label.ql{display:block;font-weight:600;margin-bottom:12px}
+  .star{color:var(--danger)}
+  .q input[type=text], .q textarea{width:100%;font:inherit;border:0;border-bottom:1.5px solid var(--line);
+    padding:8px 2px;background:transparent;outline:none;resize:vertical}
+  .q input[type=text]:focus, .q textarea:focus{border-bottom-color:var(--accent)}
+  .opts{display:flex;flex-wrap:wrap;gap:10px}
+  .opt{position:relative}
+  .opt input{position:absolute;opacity:0;pointer-events:none}
+  .opt span{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border:1.5px solid var(--line);
+    border-radius:999px;min-height:44px;background:#fff;transition:all .12s;user-select:none}
+  .opt span::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid #b5b9cc;flex:none;transition:all .12s}
+  .opt input:checked + span{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,white);font-weight:600}
+  .opt input:checked + span::before{border-color:var(--accent);box-shadow:inset 0 0 0 4px #fff;background:var(--accent)}
+  .opt input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+  .q.invalid{border-color:var(--danger)}
+  .err{color:var(--danger);font-size:.88rem;margin-top:8px;display:none}
+  .q.invalid .err{display:block}
+  .actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}
+  .btn{border:0;border-radius:10px;padding:12px 26px;font-weight:600;background:var(--accent);color:#fff;min-height:46px}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+  .linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline}
+  .alert{background:#fef3f2;color:var(--danger);border:1px solid #fecdca;border-radius:10px;padding:10px 14px;margin-top:12px}
+
+  /* ---------- Done ---------- */
+  .done{text-align:center;padding:40px 22px}
+  .check{width:84px;height:84px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;
+    background:color-mix(in srgb,var(--accent) 14%,white);color:var(--accent);font-size:2.6rem}
+  .done h2{margin:0 0 6px}
+  .done p{color:var(--muted);margin:0 0 22px}
+  .done .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .countdown{font-size:.85rem;color:var(--muted);margin-top:18px}
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;
+    border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loadmsg{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px 0}
+  .setup{grid-column:1/-1;background:#fffaeb;border:1px solid #fedf89;color:#7a2e0e;border-radius:12px;padding:16px 18px;text-align:left}
+  @media (max-width:480px){ .head h2{font-size:1.25rem} .card{padding:18px 16px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- หน้าแรก: เลือกแบบสอบถาม -->
+  <section id="home">
+    <div class="hero">
+      <h1 id="appTitle">แบบสอบถามความพึงพอใจ</h1>
+      <p>กรุณาเลือกแบบสอบถามที่ต้องการทำ</p>
+    </div>
+    <div class="grid" id="surveyGrid"><p class="loadmsg">กำลังโหลดแบบสอบถาม...</p></div>
+  </section>
+
+  <!-- แบบสอบถาม -->
+  <section id="formView" class="hidden">
+    <button class="back" id="backBtn" type="button">‹ กลับไปเลือกแบบสอบถาม</button>
+    <form id="surveyForm" novalidate>
+      <div class="card head">
+        <h2 id="formTitle"></h2>
+        <p class="req-note">* ระบุว่าเป็นคำถามที่จำเป็น</p>
+      </div>
+      <div id="questions"></div>
+      <div id="formError" class="alert hidden"></div>
+      <div class="actions">
+        <button class="btn" id="submitBtn" type="submit">ส่งแบบสอบถาม</button>
+        <button class="linkbtn" id="clearBtn" type="button">ล้างแบบฟอร์ม</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ส่งสำเร็จ -->
+  <section id="doneView" class="hidden">
+    <div class="card done">
+      <div class="check">✓</div>
+      <h2>ขอบคุณที่ร่วมตอบแบบสอบถาม</h2>
+      <p id="doneTitle"></p>
+      <div class="row">
+        <button class="btn" id="againBtn" type="button">ตอบแบบสอบถามอีกครั้ง</button>
+        <button class="btn ghost" id="homeBtn" type="button">เลือกแบบสอบถามชุดอื่น</button>
+      </div>
+      <div class="countdown" id="countdown"></div>
+    </div>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+  var SURVEYS = [];
+  var QS = new URLSearchParams(location.search);
+  var PARAMS = { survey: QS.get('survey') || '', loc: QS.get('loc') || '' };
+  var AUTO_RESET_SECONDS = 15;   // หลังส่งเสร็จ กลับหน้าเริ่มอัตโนมัติ (เหมาะกับแท็บเล็ตตั้งจุด)
+
+  var current = null;
+  var timer = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function show(view) {
+    ['home', 'formView', 'doneView'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- หน้าเลือกแบบสอบถาม ---------- */
+  function renderHome() {
+    $('surveyGrid').innerHTML = SURVEYS.map(function (s) {
+      return '<button type="button" class="pick" style="--c:' + s.color + '" data-id="' + s.id + '">' +
+        '<span class="ico">' + s.icon + '</span>' +
+        '<span class="t">' + esc(s.short) + '</span>' +
+        '<span class="s">' + esc(s.title) + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.pick'), function (b) {
+      b.addEventListener('click', function () { openSurvey(b.getAttribute('data-id')); });
+    });
+  }
+
+  /* ---------- แบบสอบถาม ---------- */
+  function openSurvey(id) {
+    clearInterval(timer);
+    current = SURVEYS.filter(function (s) { return s.id === id; })[0];
+    if (!current) { show('home'); return; }
+    document.documentElement.style.setProperty('--accent', current.color);
+    $('formTitle').textContent = current.title;
+    $('questions').innerHTML = current.questions.map(renderQuestion).join('');
+    $('formError').classList.add('hidden');
+    if (PARAMS.loc && current.questions.some(function (q) { return q.id === 'location'; })) {
+      $('f_location').value = PARAMS.loc;
+    }
+    show('formView');
+  }
+
+  function renderQuestion(q) {
+    var star = q.required ? ' <span class="star">*</span>' : '';
+    var name = 'f_' + q.id;
+    var body;
+    if (q.type === 'radio') {
+      body = '<div class="opts" role="radiogroup" aria-label="' + esc(q.label) + '">' + q.options.map(function (o) {
+        return '<label class="opt"><input type="radio" name="' + name + '" value="' + esc(o) + '"><span>' + esc(o) + '</span></label>';
+      }).join('') + '</div>';
+    } else {
+      body = '<input type="text" id="' + name + '" name="' + name + '" maxlength="1000" placeholder="คำตอบของคุณ" autocomplete="off">';
+    }
+    return '<div class="card q" data-q="' + q.id + '">' +
+      '<label class="ql"' + (q.type === 'text' ? ' for="' + name + '"' : '') + '>' + esc(q.label) + star + '</label>' +
+      body + '<div class="err">⚠ นี่เป็นคำถามที่จำเป็น</div></div>';
+  }
+
+  function collect() {
+    var answers = {}, firstInvalid = null;
+    current.questions.forEach(function (q) {
+      var v = '';
+      if (q.type === 'radio') {
+        var el = document.querySelector('input[name="f_' + q.id + '"]:checked');
+        v = el ? el.value : '';
+      } else {
+        v = $('f_' + q.id).value.trim();
+      }
+      answers[q.id] = v;
+      var card = document.querySelector('.q[data-q="' + q.id + '"]');
+      var bad = q.required && !v;
+      card.classList.toggle('invalid', bad);
+      if (bad && !firstInvalid) firstInvalid = card;
+    });
+    return { answers: answers, firstInvalid: firstInvalid };
+  }
+
+  function onSubmit(e) {
+    e.preventDefault();
+    var res = collect();
+    if (res.firstInvalid) {
+      res.firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    var btn = $('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>กำลังส่ง...';
+    $('formError').classList.add('hidden');
+
+    SurveyAPI.submit(current.id, res.answers)
+      .then(function () {
+        resetBtn();
+        $('doneTitle').textContent = current.title;
+        show('doneView');
+        startCountdown();
+      })
+      .catch(function (err) {
+        resetBtn();
+        $('formError').textContent = 'ส่งไม่สำเร็จ: ' + (err && err.message ? err.message : err) + ' — กรุณาลองใหม่อีกครั้ง';
+        $('formError').classList.remove('hidden');
+      });
+  }
+
+  function resetBtn() {
+    $('submitBtn').disabled = false;
+    $('submitBtn').textContent = 'ส่งแบบสอบถาม';
+  }
+
+  function startCountdown() {
+    var left = AUTO_RESET_SECONDS;
+    var tick = function () {
+      $('countdown').textContent = 'จะกลับสู่หน้าแรกอัตโนมัติใน ' + left + ' วินาที';
+      if (left-- <= 0) { clearInterval(timer); goStart(); }
+    };
+    clearInterval(timer);
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+
+  // ถ้าเปิดจากลิงก์ตรงของชุดใดชุดหนึ่ง ให้กลับไปที่ชุดนั้น ไม่งั้นกลับหน้าเลือก
+  function goStart() {
+    clearInterval(timer);
+    if (PARAMS.survey) openSurvey(PARAMS.survey); else show('home');
+  }
+
+  $('surveyForm').addEventListener('submit', onSubmit);
+  $('surveyForm').addEventListener('change', function (e) {
+    var card = e.target.closest('.q'); if (card) card.classList.remove('invalid');
+  });
+  $('surveyForm').addEventListener('input', function (e) {
+    var card = e.target.closest('.q'); if (card && e.target.value.trim()) card.classList.remove('invalid');
+  });
+  $('backBtn').addEventListener('click', function () { show('home'); });
+  $('clearBtn').addEventListener('click', function () { openSurvey(current.id); });
+  $('againBtn').addEventListener('click', function () { openSurvey(current.id); });
+  $('homeBtn').addEventListener('click', function () { clearInterval(timer); show('home'); });
+
+  var APP_TITLE = (window.APP_CONFIG && APP_CONFIG.APP_TITLE) || 'แบบสอบถามความพึงพอใจ';
+  $('appTitle').textContent = APP_TITLE;
+  document.title = APP_TITLE;
+
+  function start(cfg) {
+    SURVEYS = cfg.surveys || [];
+    renderHome();
+    if (PARAMS.survey) openSurvey(PARAMS.survey);
+  }
+
+  if (!SurveyAPI.isConfigured()) {
+    $('surveyGrid').innerHTML = '<div class="setup"><b>ยังไม่ได้ตั้งค่าระบบ</b><br>ผู้ดูแลต้องใส่ Web App URL ของ Google Apps Script ในไฟล์ <code>config.js</code> (ดูขั้นตอนใน README)</div>';
+  } else {
+    // ถ้าคำถามใน Config.gs ถูกแก้ จะอัปเดตหน้าแรกให้ (เฉพาะตอนยังไม่ได้เริ่มตอบ)
+    SurveyAPI.config(function (cfg) { if (!$('home').classList.contains('hidden')) start(cfg); })
+      .then(start)
+      .catch(function (err) {
+        $('surveyGrid').innerHTML = '<div class="setup"><b>โหลดแบบสอบถามไม่สำเร็จ</b><br>' + esc(err.message) +
+          '<br><button class="btn" style="margin-top:12px" onclick="location.reload()">ลองใหม่</button></div>';
+      });
+  }
+</script>
+</body>
+</html>
