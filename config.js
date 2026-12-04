@@ -4,6 +4,6 @@
  * แก้ไฟล์นี้บนเว็บ GitHub ได้เลย: เปิดไฟล์ config.js → ไอคอนดินสอ ✏️ → Commit changes
  */
 window.APP_CONFIG = {
-  API_URL: 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE',
+  API_URL: 'https://script.google.com/macros/s/AKfycbyt1A87u5NVsKg1Pu0DglSzYzk_RBMcPCfZjDlkr-YkRHTJV_vAvaRJToI-lLgHl7A/exec',
   APP_TITLE: 'แบบสอบถามความพึงพอใจ'
 };
