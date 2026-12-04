@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>แบบสอบถามความพึงพอใจ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --accent:#4f46e5; --bg:#f4f5fb; --card:#fff; --text:#1f2333; --muted:#6b7087;
@@ -76,14 +76,92 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   .loadmsg{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px 0}
   .setup{grid-column:1/-1;background:#fffaeb;border:1px solid #fedf89;color:#7a2e0e;border-radius:12px;padding:16px 18px;text-align:left}
+
+  /* ---------- Splash (หน้าต้อนรับ) ---------- */
+  .splash{position:fixed;inset:0;z-index:10;overflow:auto;
+    background:linear-gradient(180deg,#fff3ea 0%,#fffaf6 38%,#ffffff 60%,#f3f7fd 100%)}
+  .sp-in{min-height:100%;max-width:440px;margin:0 auto;padding:20px 24px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .sp-art{position:relative;width:min(52vw,230px,30vh);aspect-ratio:1;animation:spFloat 4s ease-in-out infinite}
+  .sp-art svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 14px 26px rgba(238,128,58,.28));animation:spPulse 3s ease-in-out infinite}
+  .sp-shadow{width:min(36vw,150px);height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(226,140,100,.28),rgba(226,140,100,0));margin:4px 0 clamp(12px,3vh,26px);animation:spShadow 4s ease-in-out infinite}
+  .sp-clock{font-family:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-weight:700;
+    font-size:clamp(2.6rem,min(14vw,8vh),4.4rem);line-height:1;letter-spacing:.02em;color:#e0662f;
+    text-shadow:0 6px 18px rgba(224,102,47,.18);font-variant-numeric:tabular-nums}
+  .sp-date{color:#8a6f62;font-size:1.05rem;margin:10px 0 18px}
+  .sp-bar{width:100%;height:14px;border-radius:999px;background:#f7e6da;overflow:hidden}
+  .sp-bar i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,#ee9a55 0%,#e9a23b 50%,#4ea3e6 100%);transition:width 1s linear}
+  .sp-bar.loading i{width:35%;transition:none;animation:spLoad 1.2s ease-in-out infinite}
+  .sp-card{width:100%;background:#fff;border-radius:28px;padding:22px 20px 20px;margin-top:clamp(16px,3vh,26px);text-align:center;
+    box-shadow:0 18px 40px rgba(90,110,150,.12),0 2px 6px rgba(90,110,150,.05)}
+  .sp-card h2{margin:0 0 4px;font-size:1.3rem;color:#a3431b}
+  .sp-card p{margin:0 0 18px;color:#7a6d66}
+  .sp-btn{width:100%;border:0;border-radius:18px;padding:16px 20px;font:inherit;font-weight:700;font-size:1.15rem;color:#fff;
+    background:linear-gradient(90deg,#ea7a35,#eaa53c);box-shadow:0 10px 22px rgba(234,122,53,.32);transition:transform .12s,box-shadow .12s}
+  .sp-btn:active{transform:scale(.98)}
+  .sp-btn:disabled{opacity:.65;box-shadow:none;cursor:wait}
+  .sp-err{color:#b42318;font-size:.92rem;margin:0 0 14px}
+  .home-top{display:flex;justify-content:flex-start}
+  @keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  @keyframes spShadow{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.85);opacity:.7}}
+  @keyframes spPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035);filter:drop-shadow(0 16px 34px rgba(238,128,58,.42))}}
+  @keyframes spLoad{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+  @media (prefers-reduced-motion:reduce){.sp-art,.sp-art svg,.sp-shadow,.sp-bar.loading i{animation:none}}
   @media (max-width:480px){ .head h2{font-size:1.25rem} .card{padding:18px 16px} }
 </style>
 </head>
 <body>
+<!-- หน้าต้อนรับ -->
+<section id="splash" class="splash hidden">
+  <div class="sp-in">
+    <div class="sp-art" aria-hidden="true">
+    <svg viewBox="0 0 240 240" role="img">
+      <defs>
+        <radialGradient id="gFace" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fffaf5"/><stop offset="1" stop-color="#fde3cf"/></radialGradient>
+        <linearGradient id="gOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3a35f"/><stop offset="1" stop-color="#e0662f"/></linearGradient>
+      </defs>
+      <circle cx="120" cy="120" r="108" fill="url(#gFace)" stroke="#ef9550" stroke-width="9"/>
+      <circle cx="120" cy="120" r="90" fill="none" stroke="#f6c9a2" stroke-width="2.5"/>
+      <circle cx="120" cy="120" r="78" fill="none" stroke="#f8d6b8" stroke-width="2"/>
+      <circle cx="120" cy="120" r="66" fill="none" stroke="#f6c9a2" stroke-width="2.5"/>
+      <!-- คลิปบอร์ดแบบสอบถาม -->
+      <rect x="82" y="66" width="76" height="98" rx="14" fill="url(#gOr)"/>
+      <rect x="91" y="80" width="58" height="76" rx="8" fill="#fffaf6"/>
+      <rect x="104" y="58" width="32" height="18" rx="7" fill="#b8481d"/>
+      <rect x="111" y="63" width="18" height="6" rx="3" fill="#f6c9a2"/>
+      <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M98 96l5 5 9-10" stroke="#e0662f" stroke-width="4"/>
+        <path d="M119 96h22" stroke="#f3b98a" stroke-width="4"/>
+        <path d="M98 117l5 5 9-10" stroke="#e0662f" stroke-width="4"/>
+        <path d="M119 117h22" stroke="#f3b98a" stroke-width="4"/>
+        <path d="M98 138l5 5 9-10" stroke="#e0662f" stroke-width="4"/>
+        <path d="M119 138h16" stroke="#f3b98a" stroke-width="4"/>
+      </g>
+      <!-- ป้ายดาวความพึงพอใจ -->
+      <g transform="translate(186 186)">
+        <circle r="26" fill="#fff" stroke="#f3b27a" stroke-width="4"/>
+        <path d="M0-14l4.1 8.4 9.2 1.3-6.7 6.5 1.6 9.2L0 7.1-8.2 11.4l1.6-9.2-6.7-6.5 9.2-1.3z" fill="#eaa53c" stroke="#e0662f" stroke-width="2" stroke-linejoin="round"/>
+      </g>
+    </svg>
+    </div>
+    <div class="sp-shadow" aria-hidden="true"></div>
+    <div class="sp-clock" id="spClock">--:--:--</div>
+    <div class="sp-date" id="spDate"></div>
+    <div class="sp-bar loading" id="spBarWrap" role="progressbar" aria-label="สถานะ"><i id="spBar"></i></div>
+    <div class="sp-card">
+      <h2>👋 ยินดีต้อนรับ</h2>
+      <p>กดปุ่มด้านล่างเพื่อเริ่มทำแบบสอบถาม</p>
+      <p class="sp-err hidden" id="spErr"></p>
+      <button class="sp-btn" id="spBtn" type="button" disabled>กำลังโหลด...</button>
+    </div>
+  </div>
+</section>
+
 <div class="wrap">
 
   <!-- หน้าแรก: เลือกแบบสอบถาม -->
-  <section id="home">
+  <section id="home" class="hidden">
+    <div class="home-top"><button class="back" id="toSplashBtn" type="button">‹ หน้าแรก</button></div>
     <div class="hero">
       <h1 id="appTitle">แบบสอบถามความพึงพอใจ</h1>
       <p>กรุณาเลือกแบบสอบถามที่ต้องการทำ</p>
@@ -142,7 +220,7 @@
   }
 
   function show(view) {
-    ['home', 'formView', 'doneView'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
+    ['splash', 'home', 'formView', 'doneView'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
     window.scrollTo(0, 0);
   }
 
@@ -254,7 +332,7 @@
   // ถ้าเปิดจากลิงก์ตรงของชุดใดชุดหนึ่ง ให้กลับไปที่ชุดนั้น ไม่งั้นกลับหน้าเลือก
   function goStart() {
     clearInterval(timer);
-    if (PARAMS.survey) openSurvey(PARAMS.survey); else show('home');
+    if (PARAMS.survey) openSurvey(PARAMS.survey); else show('splash');
   }
 
   $('surveyForm').addEventListener('submit', onSubmit);
@@ -265,6 +343,11 @@
     var card = e.target.closest('.q'); if (card && e.target.value.trim()) card.classList.remove('invalid');
   });
   $('backBtn').addEventListener('click', function () { show('home'); });
+  $('toSplashBtn').addEventListener('click', function () { show('splash'); });
+  $('spBtn').addEventListener('click', function () {
+    if (splashState === 'error') { location.reload(); return; }
+    show('home');
+  });
   $('clearBtn').addEventListener('click', function () { openSurvey(current.id); });
   $('againBtn').addEventListener('click', function () { openSurvey(current.id); });
   $('homeBtn').addEventListener('click', function () { clearInterval(timer); show('home'); });
@@ -273,19 +356,59 @@
   $('appTitle').textContent = APP_TITLE;
   document.title = APP_TITLE;
 
+  /* ---------- หน้าต้อนรับ: นาฬิกา วันที่ แถบสถานะ ---------- */
+  var TH_DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+  var TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  var splashState = 'loading';   // loading | ready | error
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function tickClock() {
+    var d = new Date(), sec = d.getSeconds();
+    $('spClock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(sec);
+    $('spDate').textContent = 'วัน' + TH_DAYS[d.getDay()] + 'ที่ ' + d.getDate() + ' ' + TH_MONTHS[d.getMonth()] + ' พ.ศ. ' + (d.getFullYear() + 543);
+    if (splashState !== 'loading') {
+      // แถบเดินตามวินาทีของนาที (เหมือนตัวอย่าง) — เริ่มนาทีใหม่ให้รีเซ็ตทันทีไม่วิ่งถอยหลัง
+      var bar = $('spBar');
+      bar.style.transition = sec === 0 ? 'none' : '';
+      bar.style.width = ((sec + 1) / 60 * 100) + '%';
+    }
+  }
+  function splashReady() {
+    splashState = 'ready';
+    $('spBarWrap').classList.remove('loading');
+    $('spErr').classList.add('hidden');
+    $('spBtn').disabled = false;
+    $('spBtn').textContent = 'เริ่มทำแบบสอบถาม 📝';
+    tickClock();
+  }
+  function splashError(msg) {
+    splashState = 'error';
+    $('spBarWrap').classList.remove('loading');
+    $('spErr').textContent = msg;
+    $('spErr').classList.remove('hidden');
+    $('spBtn').disabled = false;
+    $('spBtn').textContent = 'ลองใหม่ ⟳';
+    tickClock();
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+  show(PARAMS.survey ? 'home' : 'splash');
+
   function start(cfg) {
     SURVEYS = cfg.surveys || [];
     renderHome();
+    splashReady();
     if (PARAMS.survey) openSurvey(PARAMS.survey);
   }
 
   if (!SurveyAPI.isConfigured()) {
+    splashError('ยังไม่ได้ตั้งค่าระบบ (config.js)');
     $('surveyGrid').innerHTML = '<div class="setup"><b>ยังไม่ได้ตั้งค่าระบบ</b><br>ผู้ดูแลต้องใส่ Web App URL ของ Google Apps Script ในไฟล์ <code>config.js</code> (ดูขั้นตอนใน README)</div>';
   } else {
     // ถ้าคำถามใน Config.gs ถูกแก้ จะอัปเดตหน้าแรกให้ (เฉพาะตอนยังไม่ได้เริ่มตอบ)
-    SurveyAPI.config(function (cfg) { if (!$('home').classList.contains('hidden')) start(cfg); })
+    SurveyAPI.config(function (cfg) { if ($('formView').classList.contains('hidden') && $('doneView').classList.contains('hidden')) start(cfg); })
       .then(start)
       .catch(function (err) {
+        splashError('โหลดแบบสอบถามไม่สำเร็จ: ' + err.message);
         $('surveyGrid').innerHTML = '<div class="setup"><b>โหลดแบบสอบถามไม่สำเร็จ</b><br>' + esc(err.message) +
           '<br><button class="btn" style="margin-top:12px" onclick="location.reload()">ลองใหม่</button></div>';
       });
