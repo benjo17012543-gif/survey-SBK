@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SBK รายวัน">
+<link rel="icon" type="image/svg+xml" href="icons/dashboard.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/dashboard-192.png">
+<link rel="apple-touch-icon" href="icons/dashboard-180.png">
+<link rel="manifest" href="manifest-summary.json">
+<meta name="robots" content="noindex">
+<title>ข้อมูลรายวัน | แบบสอบถามความพึงพอใจ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f5f8; --surface:#ffffff; --text:#191919; --text2:#5f6270; --line:#e4e6ec;
+    --accent:#4338ca; --pos:#257de0; --neg:#ec4647; --up:#0a7d2c; --down:#c4320a; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Sarabun',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.5}
+  button,input,select,textarea{font:inherit}
+  button{cursor:pointer}
+  .hidden{display:none!important}
+  a{color:var(--accent)}
+
+  /* Login */
+  .login{min-height:100vh;display:grid;place-items:center;padding:20px}
+  .login .box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:32px 28px;width:100%;max-width:380px;text-align:center}
+  .login h1{font-size:1.35rem;margin:0 0 4px}
+  .login p{color:var(--text2);margin:0 0 20px}
+  .login input{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;outline:none;margin-bottom:12px}
+  .login input:focus{border-color:var(--accent)}
+  .remember{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;padding:6px 2px;margin:-2px 0 2px;user-select:none}
+  .login .remember input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent);cursor:pointer}
+  .remember span{font-size:.95rem}
+  .remember-note{font-size:.8rem;color:var(--text2);text-align:left;margin:0 0 12px 32px}
+  .msg-err{color:#b42318;font-size:.9rem;min-height:1.3em;margin-bottom:6px}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;color:var(--text2);background:#eef0f4;border-radius:999px;padding:3px 10px}
+
+  /* Layout */
+  header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .top-in{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap}
+  .top h1{font-size:1.15rem;margin:0;font-weight:700}
+  .top .meta{color:var(--text2);font-size:.85rem}
+  .top .sp{flex:1}
+  .tabs{max-width:1280px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+  .tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;color:var(--text2);white-space:nowrap;font-weight:500}
+  .tab.active{color:var(--text);border-bottom-color:var(--accent);font-weight:700}
+  main{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
+  .btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600;color:var(--text);display:inline-flex;gap:6px;align-items:center;text-decoration:none;white-space:nowrap}
+  .btn:hover{border-color:#c5c8d2}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.danger{background:#c4320a;border-color:#c4320a;color:#fff}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn.icon{padding:5px 8px;font-weight:500}
+
+  .datebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .datebar input[type=date]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  .datebar .thday{font-weight:700;font-size:1.1rem;margin-left:4px}
+  .datebar .sp{flex:1}
+  .strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin-bottom:6px}
+  .day{flex:none;min-width:58px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 4px;text-align:center;line-height:1.2;color:var(--text2)}
+  .day b{display:block;font-size:1.05rem;color:var(--text)}
+  .day small{display:block;font-size:.72rem}
+  .day .n{display:inline-block;margin-top:3px;font-size:.75rem;border-radius:999px;padding:0 7px;background:#eef0f4}
+  .day .n.has{background:#e3eefc;color:#1c5fae;font-weight:700}
+  .day.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(67,56,202,.18)}
+  .day.on b{color:var(--accent)}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .kpi .l{color:var(--text2);font-size:.85rem}
+  .kpi .v{font-size:1.8rem;font-weight:700;line-height:1.2;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+  .kpi .d{font-size:.85rem;color:var(--text2)}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px}
+  .panel-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .panel-head h3{margin:0;font-size:1rem}
+  .panel-head .sp{flex:1}
+  .sub{color:var(--text2);font-size:.85rem}
+
+  .tbl-wrap{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:8px}
+  table{border-collapse:separate;border-spacing:0;width:100%;font-size:.9rem}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;background:var(--surface)}
+  th{background:#4f46e5;color:#fff;font-weight:600;position:sticky;top:0;z-index:2;min-width:110px;font-size:.85rem;vertical-align:middle}
+  th.c0,td.c0{position:sticky;left:0;z-index:1;white-space:nowrap;border-right:1px solid var(--line)}
+  th.c0{z-index:3}
+  th.act,td.act{white-space:nowrap;min-width:0}
+  td .clip{display:block;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  td.muted{color:var(--text2)}
+  tbody tr:hover td{background:#f5f7fb}
+  .empty{text-align:center;color:var(--text2);padding:40px 20px}
+  .loading{text-align:center;color:var(--text2);padding:60px 20px}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(15,18,30,.45);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:30;overflow:auto}
+  .modal .card{background:var(--surface);border-radius:14px;width:100%;max-width:560px;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .modal h2{margin:0 0 4px;font-size:1.15rem}
+  .modal .sub{margin:0 0 14px}
+  .fld{margin-bottom:14px}
+  .fld > label,.fld > .lb{display:block;font-weight:600;margin-bottom:5px}
+  .fld .req{color:#c4320a}
+  .fld input[type=text],.fld input[type=datetime-local],.fld textarea{width:100%;padding:9px 11px;border:1.5px solid var(--line);border-radius:9px;outline:none}
+  .fld input:focus,.fld textarea:focus{border-color:var(--accent)}
+  .fld textarea{min-height:64px;resize:vertical}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;user-select:none}
+  .opt input{accent-color:var(--accent);margin:0}
+  .opt:has(input:checked){border-color:var(--accent);background:#eef0ff}
+  .fld.bad > .lb,.fld.bad > label{color:#c4320a}
+  .fld.bad input[type=text],.fld.bad .opts .opt{border-color:#f0a58c}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+  dl.view{margin:0;display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:0}
+  dl.view dt,dl.view dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line)}
+  dl.view dt{color:var(--text2);padding-right:12px}
+  dl.view dd{white-space:pre-wrap;word-break:break-word}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#191919;color:#fff;padding:10px 18px;border-radius:10px;font-size:.9rem;z-index:40;max-width:92vw}
+  .toast.err{background:#b42318}
+
+  @media (max-width:560px){
+    .top-in{padding:10px 14px} main{padding:14px 12px 60px} .tabs{padding:0 8px}
+    .kpis{grid-template-columns:1fr 1fr;gap:8px} .kpi{padding:10px 12px} .kpi .v{font-size:1.4rem}
+    .datebar .thday{width:100%;margin:2px 0 0}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= Login ================= -->
+<div id="loginView" class="login">
+  <form class="box" id="loginForm">
+    <h1>📅 ข้อมูลรายวัน</h1>
+    <p class="appTitle">แบบสอบถามความพึงพอใจ</p>
+    <input type="text" name="username" value="SBK Dashboard" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+    <input type="password" id="pw" name="password" placeholder="รหัสผ่าน admin" autocomplete="current-password" required>
+    <label class="remember" for="rememberPw"><input type="checkbox" id="rememberPw"><span>จำรหัสผ่านในเครื่องนี้ (ไม่ต้องกรอกซ้ำ)</span></label>
+    <p class="remember-note">ไม่ควรติ๊กบนเครื่องที่ใช้ร่วมกับผู้อื่น</p>
+    <div class="msg-err" id="loginErr"></div>
+    <button class="btn primary" style="width:100%;justify-content:center;padding:11px" id="loginBtn">เข้าสู่ระบบ</button>
+  </form>
+</div>
+
+<!-- ================= App ================= -->
+<div id="appView" class="hidden">
+  <header class="top">
+    <div class="top-in">
+      <h1>📅 ข้อมูลรายวัน</h1>
+      <span class="meta" id="updatedAt"></span>
+      <span class="badge hidden" id="rememberBadge" title="กด ออกจากระบบ เพื่อให้ลืมรหัสผ่าน">🔒 จำรหัสไว้ในเครื่องนี้</span>
+      <span class="sp"></span>
+      <a class="btn" href="admin.html">📊 Dashboard</a>
+      <a id="sheetLink" class="meta" href="#" target="_blank" rel="noopener">เปิด Google Sheet ↗</a>
+      <button class="btn" id="logoutBtn" type="button">ออกจากระบบ</button>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </header>
+
+  <main>
+    <div class="datebar">
+      <button class="btn icon" id="prevDay" type="button" title="วันก่อนหน้า" aria-label="วันก่อนหน้า">◀</button>
+      <input type="date" id="dateInp" aria-label="เลือกวันที่">
+      <button class="btn icon" id="nextDay" type="button" title="วันถัดไป" aria-label="วันถัดไป">▶</button>
+      <button class="btn" id="todayBtn" type="button">วันนี้</button>
+      <span class="thday" id="thDay"></span>
+      <span class="sp"></span>
+      <button class="btn" id="refreshBtn" type="button">⟳ โหลดใหม่</button>
+      <button class="btn primary" id="addBtn" type="button">➕ เพิ่มข้อมูล</button>
+    </div>
+    <div class="strip" id="strip"></div>
+    <div id="content"><div class="loading">กำลังโหลดข้อมูล...</div></div>
+  </main>
+</div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="card" id="modalCard"></div></div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  'use strict';
+  var APP_TITLE = (window.APP_CONFIG && window.APP_CONFIG.APP_TITLE) || 'แบบสอบถามความพึงพอใจ';
+  var TH_MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  var TH_MONTHS_FULL = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  var TH_DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+  var TH_DAYS_S = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+
+  var SURVEYS = [];
+  var state = { pw: '', surveyId: '', date: '', day: null, dayCounts: {}, loading: false, reqId: 0 };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseYmd(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(s, n) { var d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); }
+  function today() { return ymd(new Date()); }
+  function thDate(s) { var d = parseYmd(s); return TH_DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + TH_MONTHS_FULL[d.getMonth()] + ' ' + (d.getFullYear() + 543); }
+  function thTime(t) { return t.slice(11, 16) + ' น.'; }
+  function thDateTime(t) { var d = parseYmd(t.slice(0, 10)); return d.getDate() + ' ' + TH_MONTHS[d.getMonth()] + ' ' + String(d.getFullYear() + 543).slice(-2) + ' ' + thTime(t); }
+  function fmtMonth(m) { var p = m.split('-'); return TH_MONTHS_FULL[+p[1] - 1] + ' ' + (+p[0] + 543); }
+  function pct(a, b) { return b ? Math.round(a / b * 1000) / 10 : null; }
+  function survey() { return SURVEYS.filter(function (s) { return s.id === state.surveyId; })[0]; }
+  function toast(msg, err) {
+    var t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, err ? 4200 : 2600);
+  }
+
+  /* ================= Storage (ใช้รหัสร่วมกับหน้า Dashboard) ================= */
+  var REMEMBER_KEY = 'sbk_admin_pw';
+  function store(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function remember(v) { try { v == null ? localStorage.removeItem(REMEMBER_KEY) : localStorage.setItem(REMEMBER_KEY, v); } catch (e) {} }
+  function remembered() { try { return localStorage.getItem(REMEMBER_KEY); } catch (e) { return null; } }
+  function forgetAll() { store('svpw', null); remember(null); }
+  function savePrefs() { try { sessionStorage.setItem('sbk_sum', JSON.stringify({ s: state.surveyId, d: state.date })); } catch (e) {} }
+  function loadPrefs() { try { return JSON.parse(sessionStorage.getItem('sbk_sum') || 'null') || {}; } catch (e) { return {}; } }
+
+  /* ================= Data ================= */
+  function fetchDay(cb) {
+    var id = ++state.reqId;
+    state.loading = true;
+    $('refreshBtn').disabled = true;
+    if (!state.day || state.day.surveyId !== state.surveyId || state.day.date !== state.date) {
+      $('content').innerHTML = '<div class="loading">กำลังโหลดข้อมูล...</div>';
+    }
+    SurveyAPI.day(state.pw, state.surveyId, state.date).then(function (r) {
+      if (id !== state.reqId) return;
+      state.loading = false; $('refreshBtn').disabled = false;
+      state.day = r; state.dayCounts = r.dayCounts || {};
+      $('sheetLink').href = r.sheetUrl;
+      $('updatedAt').textContent = 'ข้อมูล ณ ' + r.generatedAt;
+      renderDay();
+      if (cb) cb(null);
+    }).catch(function (err) {
+      if (id !== state.reqId) return;
+      state.loading = false; $('refreshBtn').disabled = false;
+      if (cb) return cb(err);
+      $('content').innerHTML = '<div class="panel empty">โหลดข้อมูลไม่สำเร็จ: ' + esc(err.message) + '</div>';
+    });
+  }
+
+  /* ================= Render ================= */
+  function renderTabs() {
+    $('tabs').innerHTML = SURVEYS.map(function (s) {
+      return '<button class="tab' + (s.id === state.surveyId ? ' active' : '') + '" data-id="' + s.id + '" type="button">' + esc((s.icon || '') + ' ' + s.short) + '</button>';
+    }).join('');
+  }
+
+  function renderDateBar() {
+    $('dateInp').value = state.date;
+    $('thDay').textContent = thDate(state.date) + (state.date === today() ? ' (วันนี้)' : '');
+    // แถบ 14 วัน (สิ้นสุดที่วันที่เลือก หรือวันนี้ถ้าเลือกวันในช่วงนี้)
+    var end = state.date > addDays(today(), -7) ? (state.date > today() ? state.date : today()) : addDays(state.date, 6);
+    var days = [];
+    for (var i = 13; i >= 0; i--) days.push(addDays(end, -i));
+    $('strip').innerHTML = days.map(function (d) {
+      var dt = parseYmd(d), n = state.dayCounts[d] || 0;
+      return '<button class="day' + (d === state.date ? ' on' : '') + '" type="button" data-d="' + d + '" title="' + esc(thDate(d)) + '">' +
+        '<small>' + TH_DAYS_S[dt.getDay()] + '</small><b>' + dt.getDate() + '</b><small>' + TH_MONTHS[dt.getMonth()] + '</small>' +
+        '<span class="n' + (n ? ' has' : '') + '">' + n + '</span></button>';
+    }).join('');
+    var on = $('strip').querySelector('.day.on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+
+  function renderDay() {
+    var s = survey(), d = state.day;
+    renderDateBar();
+    if (!s || !d) return;
+    var rows = d.rows;
+    var rated = s.questions.filter(function (q) { return q.type === 'radio' && q.positive && q.positive.length; });
+    var pos = 0, ans = 0;
+    var perQ = rated.map(function (q) {
+      var qi = s.questions.indexOf(q), p = 0, a = 0;
+      rows.forEach(function (r) { var v = r.a[qi]; if (!v) return; a++; if (q.positive.indexOf(v) >= 0) p++; });
+      pos += p; ans += a;
+      return { q: q, p: p, a: a };
+    });
+    var total = 0; Object.keys(state.dayCounts).forEach(function (k) { total += state.dayCounts[k]; });
+
+    var h = '<div class="kpis">' +
+      kpi('ผู้ตอบวันนี้', rows.length.toLocaleString(), 'ทั้งชุดมี ' + total.toLocaleString() + ' รายการ') +
+      (rated.length ? kpi('% ความพึงพอใจของวัน', ans ? pct(pos, ans).toFixed(1) + '%' : '–', ans ? 'คำตอบเชิงบวก ' + pos + ' จาก ' + ans : 'ยังไม่มีคำตอบประเมิน') : '') +
+      perQ.map(function (x) { return kpi(x.q.short || x.q.label, x.a ? x.p + '/' + x.a : '–', x.a ? 'ตอบ "' + x.q.positive.join('/') + '" ' + pct(x.p, x.a).toFixed(0) + '%' : 'ยังไม่มีคำตอบ'); }).join('') +
+      '</div>';
+
+    h += '<div class="panel"><div class="panel-head"><h3>' + esc((s.icon || '') + ' ' + s.title) + '</h3>' +
+      '<span class="sub">ชีท "' + esc(s.sheetName) + '" · ' + rows.length + ' รายการ</span></div>';
+    if (!rows.length) {
+      h += '<div class="empty">' + esc(thDate(state.date)) + ' ยังไม่มีข้อมูลของชุดนี้<br><button class="btn primary" type="button" data-act="add" style="margin-top:12px">➕ เพิ่มข้อมูล</button></div>';
+    } else {
+      h += '<div class="tbl-wrap"><table><thead><tr>' +
+        d.headers.map(function (hd, i) { return '<th class="' + (i === 0 ? 'c0' : '') + '">' + esc(hd) + '</th>'; }).join('') +
+        '<th class="act">จัดการ</th></tr></thead><tbody>' +
+        rows.map(function (r, i) {
+          return '<tr><td class="c0">' + esc(r.t) + '</td><td>' + esc(r.m) + '</td>' +
+            r.a.map(function (v) { return '<td' + (v ? '' : ' class="muted"') + '><span class="clip" title="' + esc(v) + '">' + (v ? esc(v) : '–') + '</span></td>'; }).join('') +
+            '<td class="act"><button class="btn icon" type="button" data-act="view" data-i="' + i + '" title="ดู">👁 ดู</button> ' +
+            '<button class="btn icon" type="button" data-act="edit" data-i="' + i + '" title="แก้ไข">✏️ แก้ไข</button> ' +
+            '<button class="btn icon" type="button" data-act="del" data-i="' + i + '" title="ลบ">🗑 ลบ</button></td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    h += '</div>';
+    $('content').innerHTML = h;
+  }
+  function kpi(l, v, d) { return '<div class="kpi"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '</div><div class="d">' + esc(d) + '</div></div>'; }
+
+  /* ================= Modal ================= */
+  function openModal(html) { $('modalCard').innerHTML = html; $('modal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+  function closeModal() { $('modal').classList.add('hidden'); $('modalCard').innerHTML = ''; document.body.style.overflow = ''; }
+  $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('modal').classList.contains('hidden')) closeModal(); });
+
+  function viewRow(r) {
+    var d = state.day;
+    openModal('<h2>👁 รายละเอียดข้อมูล</h2><p class="sub">' + esc(survey().title) + ' · แถวที่ ' + r.row + ' ในชีท</p><dl class="view">' +
+      d.headers.map(function (hd, i) { var v = i === 0 ? r.t : i === 1 ? r.m : r.a[i - 2]; return '<dt>' + esc(hd) + '</dt><dd>' + (v ? esc(v) : '<span style="color:var(--text2)">–</span>') + '</dd>'; }).join('') +
+      '</dl><div class="actions"><button class="btn" type="button" data-close>ปิด</button>' +
+      '<button class="btn" type="button" id="vEdit">✏️ แก้ไข</button></div>');
+    $('vEdit').addEventListener('click', function () { editRow(r); });
+  }
+
+  function nowTime() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+  /** ฟอร์มเพิ่ม/แก้ไข (r = null คือเพิ่มใหม่) */
+  function editRow(r) {
+    var s = survey(), isNew = !r;
+    var dt = isNew ? state.date + 'T' + nowTime() : r.t.slice(0, 10) + 'T' + r.t.slice(11, 16);
+    var h = '<h2>' + (isNew ? '➕ เพิ่มข้อมูล' : '✏️ แก้ไขข้อมูล') + '</h2><p class="sub">' + esc(s.title) + (isNew ? '' : ' · แถวที่ ' + r.row + ' ในชีท') + '</p>' +
+      '<form id="rowForm" novalidate><div class="fld"><label for="f_dt">' + esc(state.day.headers[0]) + ' <span class="req">*</span></label>' +
+      '<input type="datetime-local" id="f_dt" value="' + dt + '" required></div>';
+    s.questions.forEach(function (q, qi) {
+      var v = isNew ? '' : (r.a[qi] || '');
+      var req = q.required ? ' <span class="req">*</span>' : '';
+      if (q.type === 'radio') {
+        h += '<div class="fld" data-q="' + q.id + '"><span class="lb">' + esc(q.label) + req + '</span><div class="opts">' +
+          q.options.map(function (o) {
+            return '<label class="opt"><input type="radio" name="q_' + q.id + '" value="' + esc(o) + '"' + (o === v ? ' checked' : '') + '>' + esc(o) + '</label>';
+          }).join('') +
+          (q.required ? '' : '<label class="opt"><input type="radio" name="q_' + q.id + '" value=""' + (v ? '' : ' checked') + '><span style="color:var(--text2)">ไม่ระบุ</span></label>') +
+          '</div></div>';
+      } else {
+        var long = q.comment;
+        h += '<div class="fld" data-q="' + q.id + '"><label for="q_' + q.id + '">' + esc(q.label) + req + '</label>' +
+          (long ? '<textarea id="q_' + q.id + '" maxlength="1000">' + esc(v) + '</textarea>'
+                : '<input type="text" id="q_' + q.id + '" maxlength="1000" value="' + esc(v) + '">') + '</div>';
+      }
+    });
+    h += '<div class="msg-err" id="formErr"></div><div class="actions"><button class="btn" type="button" data-close>ยกเลิก</button>' +
+      '<button class="btn primary" type="submit" id="saveBtn">💾 บันทึก</button></div></form>';
+    openModal(h);
+
+    $('rowForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var answers = {}, missing = [];
+      Array.prototype.forEach.call(document.querySelectorAll('#rowForm .fld'), function (f) { f.classList.remove('bad'); });
+      s.questions.forEach(function (q) {
+        var v;
+        if (q.type === 'radio') { var c = document.querySelector('#rowForm input[name="q_' + q.id + '"]:checked'); v = c ? c.value : ''; }
+        else v = $('q_' + q.id).value.trim();
+        answers[q.id] = v;
+        if (q.required && !v) { missing.push(q.label); document.querySelector('#rowForm .fld[data-q="' + q.id + '"]').classList.add('bad'); }
+      });
+      var dtv = $('f_dt').value;
+      if (!dtv) { missing.unshift(state.day.headers[0]); $('f_dt').parentNode.classList.add('bad'); }
+      if (missing.length) { $('formErr').textContent = 'กรุณากรอก: ' + missing.join(', '); return; }
+      $('saveBtn').disabled = true; $('formErr').textContent = '';
+      var p = isNew ? SurveyAPI.addRow(state.pw, s.id, answers, dtv) : SurveyAPI.updateRow(state.pw, s.id, r.row, r.t, answers, dtv);
+      p.then(function () {
+        closeModal();
+        toast(isNew ? 'เพิ่มข้อมูลแล้ว' : 'บันทึกการแก้ไขแล้ว');
+        var day = dtv.slice(0, 10);
+        if (day !== state.date) { state.date = day; savePrefs(); toast('ไปที่วันที่ ' + thDate(day)); }
+        fetchDay();
+      }).catch(function (err) {
+        $('saveBtn').disabled = false;
+        $('formErr').textContent = err.message;
+        if (/ถูกแก้ไข\/ลบไปแล้ว/.test(err.message)) { closeModal(); toast(err.message, true); fetchDay(); }
+      });
+    });
+  }
+
+  function deleteRow(r) {
+    var s = survey(), loc = r.a[s.questions.map(function (q) { return q.id; }).indexOf('location')];
+    openModal('<h2>🗑 ยืนยันการลบข้อมูล</h2><p class="sub">ข้อมูลจะถูกลบออกจาก Google Sheet ทันที</p><dl class="view">' +
+      '<dt>แบบสอบถาม</dt><dd>' + esc(s.title) + '</dd><dt>วันเวลาที่ตอบ</dt><dd>' + esc(thDateTime(r.t)) + '</dd>' +
+      (loc ? '<dt>จุดสอบถาม</dt><dd>' + esc(loc) + '</dd>' : '') + '<dt>แถวในชีท</dt><dd>' + r.row + '</dd></dl>' +
+      '<div class="msg-err" id="delErr" style="margin-top:10px"></div><div class="actions"><button class="btn" type="button" data-close>ยกเลิก</button>' +
+      '<button class="btn danger" type="button" id="delBtn">🗑 ลบ</button></div>');
+    $('delBtn').addEventListener('click', function () {
+      $('delBtn').disabled = true;
+      SurveyAPI.deleteRow(state.pw, s.id, r.row, r.t).then(function () {
+        closeModal(); toast('ลบแล้ว'); fetchDay();
+      }).catch(function (err) {
+        closeModal(); toast(err.message, true); fetchDay();
+      });
+    });
+  }
+
+  $('modalCard').addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeModal(); });
+
+  /* ================= Events ================= */
+  function goDate(d) { if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return; state.date = d; savePrefs(); renderDateBar(); fetchDay(); }
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab'); if (!b || b.getAttribute('data-id') === state.surveyId) return;
+    state.surveyId = b.getAttribute('data-id'); savePrefs(); renderTabs(); fetchDay();
+  });
+  $('dateInp').addEventListener('change', function () { goDate(this.value); });
+  $('prevDay').addEventListener('click', function () { goDate(addDays(state.date, -1)); });
+  $('nextDay').addEventListener('click', function () { goDate(addDays(state.date, 1)); });
+  $('todayBtn').addEventListener('click', function () { goDate(today()); });
+  $('strip').addEventListener('click', function (e) { var b = e.target.closest('.day'); if (b) goDate(b.getAttribute('data-d')); });
+  $('refreshBtn').addEventListener('click', function () { fetchDay(); });
+  $('addBtn').addEventListener('click', function () { if (state.day) editRow(null); });
+  $('content').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b || !state.day) return;
+    var act = b.getAttribute('data-act'), r = state.day.rows[+b.getAttribute('data-i')];
+    if (act === 'add') editRow(null);
+    else if (act === 'view') viewRow(r);
+    else if (act === 'edit') editRow(r);
+    else if (act === 'del') deleteRow(r);
+  });
+
+  /* ================= Login ================= */
+  function login(pw, silent) {
+    state.pw = pw;
+    $('loginBtn').disabled = true;
+    $('loginErr').textContent = silent ? 'กำลังเข้าสู่ระบบอัตโนมัติ...' : '';
+    fetchDay(function (err) {
+      $('loginBtn').disabled = false;
+      if (err) {
+        var wrongPw = /รหัสผ่าน/.test(err.message || '');
+        $('loginView').classList.remove('hidden'); $('appView').classList.add('hidden');
+        if (silent && wrongPw) {
+          forgetAll(); $('pw').value = ''; $('rememberPw').checked = false;
+          $('loginErr').textContent = 'รหัสผ่านที่จำไว้ใช้ไม่ได้แล้ว กรุณากรอกใหม่';
+        } else if (silent) {
+          $('loginErr').textContent = (err.message || 'เชื่อมต่อไม่ได้') + ' (รหัสที่จำไว้ยังอยู่ กด เข้าสู่ระบบ ได้เลย)';
+        } else {
+          if (wrongPw) store('svpw', null);
+          $('loginErr').textContent = err.message || 'เข้าสู่ระบบไม่สำเร็จ';
+        }
+        return;
+      }
+      store('svpw', pw);
+      if ($('rememberPw').checked) remember(pw); else remember(null);
+      $('rememberBadge').classList.toggle('hidden', !$('rememberPw').checked);
+      $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
+      renderDay();
+    });
+  }
+  $('loginForm').addEventListener('submit', function (e) { e.preventDefault(); login($('pw').value, false); });
+  $('logoutBtn').addEventListener('click', function () { forgetAll(); location.reload(); });
+
+  /* ================= Init ================= */
+  Array.prototype.forEach.call(document.querySelectorAll('.appTitle'), function (el) { el.textContent = APP_TITLE; });
+  if (!SurveyAPI.isConfigured()) {
+    $('loginErr').textContent = 'ยังไม่ได้ตั้งค่า API_URL ในไฟล์ config.js';
+    $('loginBtn').disabled = true;
+    return;
+  }
+  $('loginBtn').disabled = true;
+  var params = new URLSearchParams(location.search), prefs = loadPrefs();
+  state.date = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : (prefs.d || today());
+  SurveyAPI.config().then(function (cfg) {
+    SURVEYS = cfg.surveys || [];
+    var want = params.get('survey') || prefs.s;
+    state.surveyId = SURVEYS.some(function (s) { return s.id === want; }) ? want : (SURVEYS[0] && SURVEYS[0].id);
+    renderTabs();
+    $('loginBtn').disabled = false;
+    var rememberedPw = remembered();
+    var saved = rememberedPw || load('svpw');
+    if (rememberedPw) $('rememberPw').checked = true;
+    if (saved) { $('pw').value = saved; login(saved, true); }
+  }).catch(function (err) {
+    $('loginErr').textContent = 'โหลดรายการแบบสอบถามไม่สำเร็จ: ' + err.message;
+  });
+})();
+</script>
+</body>
+</html>

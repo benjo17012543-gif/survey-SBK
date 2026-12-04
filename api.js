@@ -57,6 +57,16 @@
     config: config,
     submit: function (surveyId, answers) { return post('submit', { surveyId: surveyId, answers: answers }); },
     login: function (password) { return post('login', { password: password }); },
-    data: function (password) { return post('data', { password: password }); }
+    data: function (password) { return post('data', { password: password }); },
+    day: function (password, surveyId, date) { return post('day', { password: password, surveyId: surveyId, date: date }); },
+    addRow: function (password, surveyId, answers, datetime) {
+      return post('addRow', { password: password, surveyId: surveyId, answers: answers, datetime: datetime });
+    },
+    updateRow: function (password, surveyId, row, t, answers, datetime) {
+      return post('updateRow', { password: password, surveyId: surveyId, row: row, t: t, answers: answers, datetime: datetime });
+    },
+    deleteRow: function (password, surveyId, row, t) {
+      return post('deleteRow', { password: password, surveyId: surveyId, row: row, t: t });
+    }
   };
 })();

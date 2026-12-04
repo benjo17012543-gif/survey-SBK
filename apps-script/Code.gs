@@ -7,6 +7,11 @@
  *  POST <Web App URL>  body: {"action":"submit","surveyId":"...","answers":{...}}
  *  POST <Web App URL>  body: {"action":"login","password":"..."}
  *  POST <Web App URL>  body: {"action":"data","password":"..."}
+ *  --- หน้า Summary รายวัน (ต้องใช้รหัส admin) ---
+ *  POST body: {"action":"day","password":"...","surveyId":"...","date":"yyyy-MM-dd"}
+ *  POST body: {"action":"addRow","password":"...","surveyId":"...","answers":{...},"datetime":"yyyy-MM-ddTHH:mm"}
+ *  POST body: {"action":"updateRow","password":"...","surveyId":"...","row":2,"t":"yyyy-MM-dd HH:mm:ss","answers":{...},"datetime":"..."}
+ *  POST body: {"action":"deleteRow","password":"...","surveyId":"...","row":2,"t":"yyyy-MM-dd HH:mm:ss"}
  */
 
 var PROP_SS_ID = 'SPREADSHEET_ID';
@@ -36,6 +41,10 @@ function doPost(e) {
       case 'submit': return submitResponse(body.surveyId, body.answers);
       case 'login':  return adminLogin(body.password);
       case 'data':   return getAllData(body.password);
+      case 'day':       return getDay(body.password, body.surveyId, body.date);
+      case 'addRow':    return addRow(body.password, body.surveyId, body.answers, body.datetime);
+      case 'updateRow': return updateRow(body.password, body.surveyId, body.row, body.t, body.answers, body.datetime);
+      case 'deleteRow': return deleteRow(body.password, body.surveyId, body.row, body.t);
       default: throw new Error('ไม่รู้จักคำสั่ง: ' + body.action);
     }
   });
@@ -133,10 +142,9 @@ function sanitize_(v) {
 /* ============================================================
  *  API: ผู้ใช้ส่งแบบสอบถาม
  * ============================================================ */
-function submitResponse(surveyId, answers) {
-  var survey = findSurvey_(surveyId);
+/** ตรวจและแปลงคำตอบเป็นแถวของชีท (เรียงตามลำดับคำถาม) */
+function buildRow_(survey, answers) {
   answers = answers || {};
-
   var row = [];
   var missing = [];
   survey.questions.forEach(function (q) {
@@ -147,24 +155,38 @@ function submitResponse(surveyId, answers) {
     row.push(sanitize_(v));
   });
   if (missing.length) throw new Error('กรุณาตอบคำถามที่จำเป็น: ' + missing.join(', '));
+  return row;
+}
 
+/** เขียนแถว r (วันเวลา, เดือน, คำตอบ...) */
+function writeRow_(sh, r, date, row) {
   var tz = Session.getScriptTimeZone();
-  var now = new Date();
-  var month = Utilities.formatDate(now, tz, 'yyyy-MM');
+  var n = row.length + 2;
+  sh.getRange(r, 1).setNumberFormat('yyyy-mm-dd hh:mm:ss');
+  sh.getRange(r, 2, 1, n - 1).setNumberFormat('@'); // เก็บเป็นข้อความ ไม่ให้แปลงเป็นวันที่/ตัวเลข
+  sh.getRange(r, 1, 1, n).setValues([[date, Utilities.formatDate(date, tz, 'yyyy-MM')].concat(row)]);
+}
 
+function withLock_(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var sh = ensureSheet_(getSpreadsheet_(), survey);
-    var r = sh.getLastRow() + 1;
-    var n = row.length + 2;
-    sh.getRange(r, 1).setNumberFormat('yyyy-mm-dd hh:mm:ss');
-    sh.getRange(r, 2, 1, n - 1).setNumberFormat('@'); // เก็บเป็นข้อความ ไม่ให้แปลงเป็นวันที่/ตัวเลข
-    sh.getRange(r, 1, 1, n).setValues([[now, month].concat(row)]);
+    var out = fn();
     SpreadsheetApp.flush();
+    return out;
   } finally {
     lock.releaseLock();
   }
+}
+
+function submitResponse(surveyId, answers) {
+  var survey = findSurvey_(surveyId);
+  var row = buildRow_(survey, answers);
+  var now = new Date();
+  withLock_(function () {
+    var sh = ensureSheet_(getSpreadsheet_(), survey);
+    writeRow_(sh, sh.getLastRow() + 1, now, row);
+  });
   return { ok: true };
 }
 
@@ -229,6 +251,113 @@ function getAllData(password) {
     sheetUrl: ss.getUrl(),
     data: data
   };
+}
+
+/* ============================================================
+ *  API: หน้า Summary รายวัน (ดู / เพิ่ม / แก้ไข / ลบ)
+ * ============================================================ */
+var TS_FORMAT = 'yyyy-MM-dd HH:mm:ss';
+
+function toDate_(v) {
+  if (v === '' || v == null) return null;
+  var d = v instanceof Date ? v : new Date(v);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/** แปลง 'yyyy-MM-ddTHH:mm' (เวลาไทยตามโซนของสคริปต์) เป็น Date; ไม่ใส่ = ตอนนี้ */
+function parseDateTime_(s) {
+  if (!s) return new Date();
+  var m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2})?$/.exec(String(s));
+  if (!m) throw new Error('รูปแบบวันเวลาไม่ถูกต้อง');
+  var d = Utilities.parseDate(m[1] + ' ' + m[2] + (m[3] || ':00'), Session.getScriptTimeZone(), TS_FORMAT);
+  if (!d || isNaN(d.getTime())) throw new Error('รูปแบบวันเวลาไม่ถูกต้อง');
+  return d;
+}
+
+/** ข้อมูลของชุด surveyId เฉพาะวันที่ date (yyyy-MM-dd) พร้อมเลขแถวในชีท */
+function getDay(password, surveyId, date) {
+  checkAdmin_(password);
+  var survey = findSurvey_(surveyId);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new Error('รูปแบบวันที่ไม่ถูกต้อง');
+  var ss = getSpreadsheet_();
+  var tz = Session.getScriptTimeZone();
+  var sh = ensureSheet_(ss, survey);
+  var last = sh.getLastRow();
+  var rows = [], dayCounts = {};
+  if (last >= 2) {
+    var n = survey.questions.length + 2;
+    var values = sh.getRange(2, 1, last - 1, n).getValues();
+    values.forEach(function (r, i) {
+      var d = toDate_(r[0]);
+      if (!d) return;
+      var day = Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+      dayCounts[day] = (dayCounts[day] || 0) + 1;
+      if (day !== date) return;
+      rows.push({
+        row: i + 2,
+        t: Utilities.formatDate(d, tz, TS_FORMAT),
+        m: Utilities.formatDate(d, tz, 'yyyy-MM'),
+        a: r.slice(2).map(function (v) { return v == null ? '' : String(v); })
+      });
+    });
+  }
+  rows.sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : a.row - b.row; });
+  return {
+    surveyId: survey.id,
+    date: date,
+    headers: headers_(survey),
+    rows: rows,
+    dayCounts: dayCounts,
+    sheetUrl: ss.getUrl(),
+    generatedAt: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm')
+  };
+}
+
+function addRow(password, surveyId, answers, datetime) {
+  checkAdmin_(password);
+  var survey = findSurvey_(surveyId);
+  var row = buildRow_(survey, answers);
+  var date = parseDateTime_(datetime);
+  return withLock_(function () {
+    var sh = ensureSheet_(getSpreadsheet_(), survey);
+    var r = sh.getLastRow() + 1;
+    writeRow_(sh, r, date, row);
+    return { ok: true, row: r, t: Utilities.formatDate(date, Session.getScriptTimeZone(), TS_FORMAT) };
+  });
+}
+
+/** ตรวจว่าแถว r ยังเป็นข้อมูลเดิม (วันเวลาตรงกับ t) กันแก้/ลบผิดแถวหลังมีคนลบแถวอื่นไปแล้ว */
+function checkRow_(sh, r, t) {
+  r = Number(r);
+  if (!(r >= 2) || r > sh.getLastRow() || Math.floor(r) !== r) throw new Error('ข้อมูลแถวนี้ถูกแก้ไข/ลบไปแล้ว กรุณาโหลดใหม่');
+  var d = toDate_(sh.getRange(r, 1).getValues()[0][0]);
+  if (!d || Utilities.formatDate(d, Session.getScriptTimeZone(), TS_FORMAT) !== String(t)) {
+    throw new Error('ข้อมูลแถวนี้ถูกแก้ไข/ลบไปแล้ว กรุณาโหลดใหม่');
+  }
+  return r;
+}
+
+function updateRow(password, surveyId, r, t, answers, datetime) {
+  checkAdmin_(password);
+  var survey = findSurvey_(surveyId);
+  var row = buildRow_(survey, answers);
+  return withLock_(function () {
+    var sh = ensureSheet_(getSpreadsheet_(), survey);
+    r = checkRow_(sh, r, t);
+    var date = datetime ? parseDateTime_(datetime) : toDate_(sh.getRange(r, 1).getValues()[0][0]);
+    writeRow_(sh, r, date, row);
+    return { ok: true, row: r, t: Utilities.formatDate(date, Session.getScriptTimeZone(), TS_FORMAT) };
+  });
+}
+
+function deleteRow(password, surveyId, r, t) {
+  checkAdmin_(password);
+  var survey = findSurvey_(surveyId);
+  return withLock_(function () {
+    var sh = ensureSheet_(getSpreadsheet_(), survey);
+    sh.deleteRow(checkRow_(sh, r, t));
+    return { ok: true };
+  });
 }
 
 /* ============================================================
